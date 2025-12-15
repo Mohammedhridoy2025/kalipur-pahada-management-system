@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Download, ShieldCheck, Phone, Upload, Trash2 } from "lucide-react";
 import Image from "next/image";
 import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 
 const emergencyContacts = [
   { name: "কাউছার", mobile: "01874227906" },
@@ -36,25 +35,21 @@ export function MemberIdCard({ member }: { member: Member }) {
     const cardElement = cardRef.current;
     if (!cardElement) return;
 
-    // Temporarily hide the buttons before taking the screenshot
     const buttons = cardElement.querySelector('.id-card-actions');
     if (buttons) (buttons as HTMLElement).style.display = 'none';
 
     const canvas = await html2canvas(cardElement, { scale: 3, useCORS: true });
     
-    // Show the buttons again
     if (buttons) (buttons as HTMLElement).style.display = 'flex';
 
     const imgData = canvas.toDataURL("image/png");
     
-    const pdf = new jsPDF({
-      orientation: 'landscape',
-      unit: 'px',
-      format: [canvas.width, canvas.height]
-    });
-  
-    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-    pdf.save(`ID-Card-${member.name}.pdf`);
+    const link = document.createElement('a');
+    link.href = imgData;
+    link.download = `ID-Card-${member.name}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
@@ -149,7 +144,7 @@ export function MemberIdCard({ member }: { member: Member }) {
       <div className="mt-6 flex justify-center">
         <Button onClick={handleDownload}>
           <Download className="mr-2 h-4 w-4" />
-          কার্ড ডাউনলোড করুন
+          কার্ড ডাউনলোড করুন (PNG)
         </Button>
       </div>
     </div>

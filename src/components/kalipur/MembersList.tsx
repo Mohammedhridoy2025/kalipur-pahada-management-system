@@ -33,9 +33,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Minus, Users, FilePenLine, Search, ChevronDown, ChevronsUpDown, CaseSensitive } from "lucide-react";
+import { Plus, Minus, Users, FilePenLine, Search, CaseSensitive } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MemberIdCardDialog } from "@/components/kalipur/MemberIdCardDialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 
 const formSchema = z.object({
@@ -105,7 +106,7 @@ export function MembersList({
            </CardTitle>
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4 overflow-y-auto flex-1 pb-4">
+      <CardContent className="flex flex-col gap-4 overflow-hidden flex-1 pb-4">
         <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen} className="w-full space-y-4">
             <div className="flex gap-2 items-center">
                 <div className="relative w-full">
@@ -141,7 +142,7 @@ export function MembersList({
                             )}/>
                             <FormField control={form.control} name="assignDay" render={({ field }) => (
                                 <FormItem><FormLabel>ডিউটি (ঐচ্ছিক)</FormLabel>
-                                    <Select onValuechange={field.onChange} defaultValue={field.value}>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
                                         <FormControl><SelectTrigger><SelectValue placeholder="কোনো বারে যোগ করবেন না" /></SelectTrigger></FormControl>
                                         <SelectContent>
                                             <SelectItem value="">কোনো বারে যোগ করবেন না</SelectItem>
@@ -157,8 +158,8 @@ export function MembersList({
             </CollapsibleContent>
         </Collapsible>
 
-        <div className="border rounded-lg overflow-hidden">
-            <div className="overflow-x-auto">
+        <div className="border rounded-lg overflow-hidden flex-1">
+            <ScrollArea className="h-full">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -224,7 +225,7 @@ export function MembersList({
                         )}
                     </TableBody>
                 </Table>
-            </div>
+            </ScrollArea>
         </div>
       </CardContent>
     </Card>
