@@ -103,56 +103,56 @@ export function MembersList({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 overflow-y-auto flex-1 pb-4">
-        <div className="flex gap-2 items-center">
-            <div className="relative w-full">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="নাম, পাড়া বা মোবাইল দিয়ে খুঁজুন..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
-                />
-            </div>
-            <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen} className="w-auto">
+        <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen} className="w-full space-y-4">
+            <div className="flex gap-2 items-center">
+                <div className="relative w-full">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="নাম, পাড়া বা মোবাইল দিয়ে খুঁজুন..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-10"
+                    />
+                </div>
                 <CollapsibleTrigger asChild>
-                    <Button variant="secondary" size="icon">
+                    <Button variant="secondary" size="icon" className="shrink-0">
                         {isFormOpen ? <Minus /> : <Plus />}
                         <span className="sr-only">Toggle form</span>
                     </Button>
                 </CollapsibleTrigger>
-            </Collapsible>
-        </div>
-        
-        <CollapsibleContent>
-            <div className="p-4 border rounded-lg bg-muted/50">
-                <h3 className="font-semibold mb-4 text-center">নতুন সদস্য যোগ করুন</h3>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField control={form.control} name="name" render={({ field }) => (
-                            <FormItem><FormLabel>নাম</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <FormField control={form.control} name="para" render={({ field }) => (
-                            <FormItem><FormLabel>পাড়া</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <FormField control={form.control} name="mobile" render={({ field }) => (
-                            <FormItem><FormLabel>মোবাইল (ঐচ্ছিক)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <FormField control={form.control} name="assignDay" render={({ field }) => (
-                            <FormItem><FormLabel>ডিউটি (ঐচ্ছিক)</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="কোনো বারে যোগ করবেন না" /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="">কোনো বারে যোগ করবেন না</SelectItem>
-                                        {rosterDays.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            <FormMessage /></FormItem>
-                        )}/>
-                        <Button type="submit" className="w-full">সদস্য যোগ করুন</Button>
-                    </form>
-                </Form>
             </div>
-        </CollapsibleContent>
+        
+            <CollapsibleContent>
+                <div className="p-4 border rounded-lg bg-muted/50">
+                    <h3 className="font-semibold mb-4 text-center">নতুন সদস্য যোগ করুন</h3>
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                            <FormField control={form.control} name="name" render={({ field }) => (
+                                <FormItem><FormLabel>নাম</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                            <FormField control={form.control} name="para" render={({ field }) => (
+                                <FormItem><FormLabel>পাড়া</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                            <FormField control={form.control} name="mobile" render={({ field }) => (
+                                <FormItem><FormLabel>মোবাইল (ঐচ্ছিক)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                            <FormField control={form.control} name="assignDay" render={({ field }) => (
+                                <FormItem><FormLabel>ডিউটি (ঐচ্ছিক)</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="কোনো বারে যোগ করবেন না" /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="">কোনো বারে যোগ করবেন না</SelectItem>
+                                            {rosterDays.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                <FormMessage /></FormItem>
+                            )}/>
+                            <Button type="submit" className="w-full">সদস্য যোগ করুন</Button>
+                        </form>
+                    </Form>
+                </div>
+            </CollapsibleContent>
+        </Collapsible>
 
         <div className="border rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
