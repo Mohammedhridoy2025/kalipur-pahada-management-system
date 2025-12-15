@@ -138,7 +138,7 @@ export function MembersList({
                             )}/>
                             <FormField control={form.control} name="assignDay" render={({ field }) => (
                                 <FormItem><FormLabel>ডিউটি (ঐচ্ছিক)</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <Select onValuechange={field.onChange} defaultValue={field.value}>
                                         <FormControl><SelectTrigger><SelectValue placeholder="কোনো বারে যোগ করবেন না" /></SelectTrigger></FormControl>
                                         <SelectContent>
                                             <SelectItem value="">কোনো বারে যোগ করবেন না</SelectItem>

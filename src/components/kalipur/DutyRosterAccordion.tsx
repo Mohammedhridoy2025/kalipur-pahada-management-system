@@ -69,21 +69,22 @@ export function DutyRosterAccordion({
 
             return (
               <AccordionItem value={day} key={day}>
-                <AccordionTrigger className="text-lg font-semibold">
-                  <div className="flex justify-between items-center w-full pr-4">
-                    <span>{day} ({membersOnDuty.length} জন)</span>
+                <div className="flex items-center">
+                    <AccordionTrigger className="text-lg font-semibold flex-1">
+                        {day} ({membersOnDuty.length} জন)
+                    </AccordionTrigger>
                     <Button
                         variant="ghost"
                         size="sm"
                         onClick={(e) => {
-                            e.stopPropagation();
+                            e.stopPropagation(); // prevent accordion from toggling
                             onGeneratePdf(day);
                         }}
+                        className="mr-4"
                     >
                         <Download className="h-4 w-4"/>
                     </Button>
-                  </div>
-                </AccordionTrigger>
+                </div>
                 <AccordionContent>
                   <div className="overflow-x-auto border rounded-md">
                     <Table>
