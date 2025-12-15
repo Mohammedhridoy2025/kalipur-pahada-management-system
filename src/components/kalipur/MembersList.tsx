@@ -33,8 +33,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Minus, Users, FilePenLine, Search, ChevronDown, ChevronsUpDown } from "lucide-react";
+import { Plus, Minus, Users, FilePenLine, Search, ChevronDown, ChevronsUpDown, CaseSensitive } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { MemberIdCardDialog } from "@/components/kalipur/MemberIdCardDialog";
 
 
 const formSchema = z.object({
@@ -62,6 +63,7 @@ export function MembersList({
 }: MembersListProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedMemberForIdCard, setSelectedMemberForIdCard] = useState<Member | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -93,6 +95,7 @@ export function MembersList({
   };
   
   return (
+    <>
     <Card className="flex-1 min-w-[300px] md:min-w-[450px] flex flex-col h-full max-h-[85vh]">
       <CardHeader>
         <div className="flex justify-between items-center gap-4 flex-wrap">
@@ -186,9 +189,14 @@ export function MembersList({
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex flex-col items-end gap-2">
-                                                <Button variant="outline" size="sm" onClick={() => onOpenEditDialog(member.id)}>
-                                                    <FilePenLine className="mr-2 h-4 w-4"/> এডিট
-                                                </Button>
+                                                <div className="flex items-center gap-2">
+                                                  <Button variant="outline" size="sm" onClick={() => setSelectedMemberForIdCard(member)}>
+                                                    <CaseSensitive className="mr-2 h-4 w-4"/> কার্ড
+                                                  </Button>
+                                                  <Button variant="outline" size="sm" onClick={() => onOpenEditDialog(member.id)}>
+                                                      <FilePenLine className="mr-2 h-4 w-4"/> এডিট
+                                                  </Button>
+                                                </div>
                                                 <div className="flex items-center gap-2">
                                                     <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>
                                                         <SelectTrigger className="h-8 text-xs w-[130px]">
@@ -220,5 +228,17 @@ export function MembersList({
         </div>
       </CardContent>
     </Card>
+     {selectedMemberForIdCard && (
+        <MemberIdCardDialog
+          member={selectedMemberForIdCard}
+          isOpen={!!selectedMemberForIdCard}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setSelectedMemberForIdCard(null);
+            }
+          }}
+        />
+      )}
+    </>
   );
 }
