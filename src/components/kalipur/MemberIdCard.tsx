@@ -125,7 +125,7 @@ export function MemberIdCard({
         </div>
 
         {/* Header */}
-        <div className="bg-blue-900 text-white p-2 flex justify-between items-center z-10">
+        <div className="bg-blue-900 text-white p-2 flex justify-between items-center z-10 flex-shrink-0">
           <div>
             <h2 className="font-bold text-sm">গ্রাম প্রতিরক্ষা দল (VDP)</h2>
             <p className="text-xs">কালিপুর গ্রাম, হোমনা, কুমিল্লা</p>
@@ -136,13 +136,14 @@ export function MemberIdCard({
               alt="লোগো"
               width={28}
               height={28}
+              unoptimized
             />
           </div>
         </div>
 
         {/* Main Content */}
-        <div className="flex-1 px-3 py-2 flex gap-3 relative z-10">
-          <div className="w-20 h-[90px] bg-gray-200 rounded-md overflow-hidden shadow-md group/photo relative flex-shrink-0 border-2 border-white">
+        <div className="px-3 py-1 flex-grow flex gap-3 relative z-10">
+          <div className="w-20 h-[80px] mt-1 bg-gray-200 rounded-md overflow-hidden shadow-md group/photo relative flex-shrink-0 border-2 border-white">
             <Image
               src={memberImage || "https://i.postimg.cc/7Ycf2W4q/default-avatar.png"}
               alt={member.name}
@@ -181,11 +182,11 @@ export function MemberIdCard({
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col justify-start pt-1">
+          <div className="flex-1 flex flex-col justify-start pt-2">
             <h3 className="text-base font-bold text-blue-900 leading-tight">
               {member.name}
             </h3>
-            <div className="inline-block bg-blue-900 text-white px-2 py-0 my-1 text-xs self-start rounded-full">
+            <div className="inline-block bg-blue-900 text-white px-2 py-0 my-0.5 text-xs self-start rounded-full">
               আইডি: {member.id}
             </div>
             <p className="text-gray-700 text-xs leading-snug">
@@ -200,7 +201,7 @@ export function MemberIdCard({
         </div>
         
         {/* Footer Area */}
-        <div className="px-3 pb-1 flex justify-between items-end relative z-10 -mt-7">
+        <div className="px-3 pb-1 flex justify-between items-end relative z-10 -mt-2 flex-shrink-0">
           <div>
             <h4 className="font-bold text-[10px] text-blue-900 flex items-center gap-1">
               <Phone className="w-3 h-3" />
@@ -215,12 +216,12 @@ export function MemberIdCard({
             </ul>
           </div>
           <div className="w-12 h-12 p-0.5 bg-white border border-gray-300 rounded-md">
-            <Image src={qrCodeUrl} alt="QR Code" width={44} height={44} className="w-full h-full" />
+            <Image src={qrCodeUrl} alt="QR Code" width={44} height={44} className="w-full h-full" unoptimized />
           </div>
         </div>
 
         {/* Blue Bottom Banner */}
-        <div className="bg-blue-900 text-white text-center py-0.5 text-[8px] font-semibold z-10 mt-auto">
+        <div className="bg-blue-900 text-white text-center py-0.5 text-[8px] font-semibold z-10 flex-shrink-0">
           আর্থিক সহযোগিতায়: কালিপুর গ্রামের প্রবাসীগন
         </div>
       </div>
