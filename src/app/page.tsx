@@ -287,13 +287,6 @@ export default function Home() {
           </h1>
         </header>
 
-        <div className="flex justify-end mb-6">
-            <Button onClick={handleOptimizeRoster} disabled={isPending}>
-                <Bot className="mr-2 h-4 w-4"/> 
-                {isPending ? "অপ্টিমাইজ হচ্ছে..." : "AI দিয়ে রোস্টার অপ্টিমাইজ করুন"}
-            </Button>
-        </div>
-
         <div className="flex flex-col md:flex-row gap-6">
           <MembersList
             allMembers={allMembers}
@@ -325,3 +318,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
