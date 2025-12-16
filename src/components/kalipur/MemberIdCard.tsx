@@ -29,10 +29,18 @@ export function MemberIdCard({
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const [baseUrl, setBaseUrl] = useState("");
 
   useEffect(() => {
     setMemberImage(initialImageUrl);
   }, [initialImageUrl]);
+
+  useEffect(() => {
+    // This ensures window is defined, as it's only available on the client
+    if (typeof window !== "undefined") {
+      setBaseUrl(window.location.origin);
+    }
+  }, []);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -105,9 +113,9 @@ export function MemberIdCard({
     document.body.removeChild(link);
   };
 
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
-    `Name: ${member.name}\nID: ${member.id}\nPara: ${member.para}\nMobile: ${member.mobile}`
-  )}`;
+  const memberProfileUrl = baseUrl ? `${baseUrl}/members/${member.id}` : '';
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(memberProfileUrl)}`;
+
 
   return (
     <div className="font-body">
