@@ -114,6 +114,7 @@ export function MemberIdCard({
       <div
         ref={cardRef}
         className="w-[312px] h-[192px] bg-white rounded-lg shadow-lg overflow-hidden border-2 border-blue-900 relative flex flex-col font-body"
+        style={{ width: '3.25in', height: '2in' }}
       >
         {/* Watermark */}
         <div className="absolute inset-0 flex items-center justify-center">
@@ -209,15 +210,15 @@ export function MemberIdCard({
               <Phone className="w-3 h-3" />
               জরুরি যোগাযোগ
             </h4>
-            <ul className="text-[9px] text-gray-800 space-y-0 mt-0.5">
+             <ul className="grid grid-cols-2 gap-x-2 text-[9px] text-gray-800 mt-0.5">
               {emergencyContacts.map((contact) => (
-                <li key={contact.name} className="font-semibold leading-tight">
-                  {contact.name} - {contact.mobile}
+                <li key={contact.name} className="font-semibold leading-tight whitespace-nowrap">
+                  {contact.name}-{contact.mobile}
                 </li>
               ))}
             </ul>
           </div>
-          <div className="w-12 h-12 p-0.5 bg-white border border-gray-300 rounded-md">
+          <div className="w-12 h-12 p-0.5 bg-white border border-gray-300 rounded-md self-end">
             <Image src={qrCodeUrl} alt="QR Code" width={44} height={44} className="w-full h-full" unoptimized />
           </div>
         </div>
