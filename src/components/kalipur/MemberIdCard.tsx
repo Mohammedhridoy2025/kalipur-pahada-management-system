@@ -113,6 +113,7 @@ export function MemberIdCard({
         ref={cardRef}
         className="w-[312px] h-[192px] bg-white rounded-lg shadow-lg overflow-hidden border-2 border-blue-900 relative flex flex-col font-body"
       >
+        {/* Watermark */}
         <div className="absolute inset-0 flex items-center justify-center">
           <Image
             src="https://i.postimg.cc/zGqy808n/logo.png"
@@ -123,6 +124,7 @@ export function MemberIdCard({
           />
         </div>
 
+        {/* Header */}
         <div className="bg-blue-900 text-white p-2 flex justify-between items-center z-10">
           <div>
             <h2 className="font-bold text-sm">গ্রাম প্রতিরক্ষা দল (VDP)</h2>
@@ -138,8 +140,9 @@ export function MemberIdCard({
           </div>
         </div>
 
+        {/* Main Content */}
         <div className="flex-1 px-3 py-2 flex gap-3 relative z-10">
-          <div className="w-20 h-24 bg-gray-200 rounded-md overflow-hidden shadow-md group/photo relative flex-shrink-0 border-2 border-white">
+          <div className="w-20 h-[90px] bg-gray-200 rounded-md overflow-hidden shadow-md group/photo relative flex-shrink-0 border-2 border-white">
             <Image
               src={memberImage || "https://i.postimg.cc/7Ycf2W4q/default-avatar.png"}
               alt={member.name}
@@ -178,7 +181,7 @@ export function MemberIdCard({
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col justify-center">
+          <div className="flex-1 flex flex-col justify-start pt-1">
             <h3 className="text-base font-bold text-blue-900 leading-tight">
               {member.name}
             </h3>
@@ -195,8 +198,9 @@ export function MemberIdCard({
             )}
           </div>
         </div>
-
-        <div className="px-3 pb-1 flex justify-between items-end relative z-10 -mt-4">
+        
+        {/* Footer Area */}
+        <div className="px-3 pb-1 flex justify-between items-end relative z-10 -mt-7">
           <div>
             <h4 className="font-bold text-[10px] text-blue-900 flex items-center gap-1">
               <Phone className="w-3 h-3" />
@@ -215,6 +219,7 @@ export function MemberIdCard({
           </div>
         </div>
 
+        {/* Blue Bottom Banner */}
         <div className="bg-blue-900 text-white text-center py-0.5 text-[8px] font-semibold z-10 mt-auto">
           আর্থিক সহযোগিতায়: কালিপুর গ্রামের প্রবাসীগন
         </div>
