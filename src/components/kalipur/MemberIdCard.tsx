@@ -113,7 +113,7 @@ export function MemberIdCard({
     <div className="font-body">
       <div
         ref={cardRef}
-        className="w-[312px] h-[192px] bg-white rounded-lg shadow-lg overflow-hidden border-2 border-blue-900 relative flex flex-col font-body"
+        className="bg-white rounded-lg shadow-lg overflow-hidden border-2 border-blue-900 relative flex flex-col font-body"
         style={{ width: '3.25in', height: '2in' }}
       >
         {/* Watermark */}
@@ -151,7 +151,7 @@ export function MemberIdCard({
               src={memberImage || "https://i.postimg.cc/7Ycf2W4q/default-avatar.png"}
               alt={member.name}
               fill
-              className="object-cover"
+              className="object-cover object-top"
               data-ai-hint="person photo"
               unoptimized
             />
