@@ -68,7 +68,7 @@ export function MembersList({
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: "", para: "", mobile: "", assignDay: "" },
+    defaultValues: { name: "", para: "", mobile: "", assignDay: "none" },
   });
 
   const getMemberDutyDay = (memberName: string) => {
@@ -145,7 +145,7 @@ export function MembersList({
                                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                                         <FormControl><SelectTrigger><SelectValue placeholder="কোনো বারে যোগ করবেন না" /></SelectTrigger></FormControl>
                                         <SelectContent>
-                                            <SelectItem value="">কোনো বারে যোগ করবেন না</SelectItem>
+                                            <SelectItem value="none">কোনো বারে যোগ করবেন না</SelectItem>
                                             {rosterDays.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
                                         </SelectContent>
                                     </Select>

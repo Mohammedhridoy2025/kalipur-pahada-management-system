@@ -95,7 +95,7 @@ export default function Home() {
     const updatedMembers = [...allMembers, newMember].sort((a, b) => a.name.localeCompare(b.name, 'bn'));
     setAllMembers(updatedMembers);
 
-    if (data.assignDay) {
+    if (data.assignDay && data.assignDay !== "none") {
         const updatedRoster = { ...dutyRoster };
         updatedRoster[data.assignDay] = [...(updatedRoster[data.assignDay] || []), newMember.name].sort((a, b) => a.localeCompare(b, 'bn'));
         setDutyRoster(updatedRoster);
