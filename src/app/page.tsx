@@ -4,13 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Member, DutyRoster } from "@/lib/types";
 import { initialFileData, rosterDays } from "@/lib/data";
-import { runOptimizeRoster } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { MembersList } from "@/components/kalipur/MembersList";
 import { DutyRosterAccordion } from "@/components/kalipur/DutyRosterAccordion";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
-import { Bot, Shield, Moon, AreaChart } from "lucide-react";
+import { Shield, Moon, AreaChart } from "lucide-react";
 
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
@@ -300,7 +299,7 @@ export default function Home() {
       <div className="container mx-auto max-w-7xl bg-card p-4 md:p-6 rounded-xl shadow-lg border">
         <header className="text-center mb-6">
             <div className="flex justify-center mb-4">
-                <Image src="https://i.postimg.cc/zGqy808n/logo.png" alt="কালিপুর পাহারা লোগো" width={150} height={150} className="rounded-md"/>
+                <Image src="https://i.postimg.cc/zGqy808n/logo.png" alt="কালিপুর পাহারা লোগো" width={150} height={150} className="rounded-md" priority/>
             </div>
           <h1 className="text-3xl md:text-4xl font-bold text-primary flex items-center justify-center gap-3 font-headline">
             <Shield className="w-8 h-8"/>
