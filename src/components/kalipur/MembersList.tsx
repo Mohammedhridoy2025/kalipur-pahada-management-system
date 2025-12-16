@@ -110,7 +110,7 @@ export function MembersList({
            </CardTitle>
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4 overflow-hidden flex-1 pb-4">
+      <CardContent className="flex flex-col gap-4 flex-1 pb-4">
         <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen} className="w-full space-y-4">
             <div className="flex gap-2 items-center">
                 <div className="relative w-full">
@@ -162,8 +162,8 @@ export function MembersList({
             </CollapsibleContent>
         </Collapsible>
 
-        <div className="border rounded-lg overflow-hidden flex-1">
-            <ScrollArea className="h-full">
+        <div className="border rounded-lg flex-1 relative">
+            <ScrollArea className="absolute inset-0">
                 <Table>
                     <TableHeader>
                         <TableRow>
