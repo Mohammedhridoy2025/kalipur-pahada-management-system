@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 const emergencyContacts = [
   { name: "কাউছার", mobile: "01874227906" },
   { name: "সাইদ", mobile: "01831385524" },
+  { name: "সাব্বির", mobile: "01830450327" },
+  { name: "সাইফুদ্দিন", mobile: "01814296777" },
 ];
 
 export function MemberIdCard({
