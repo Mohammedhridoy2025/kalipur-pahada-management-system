@@ -9,7 +9,7 @@ import { MembersList } from "@/components/kalipur/MembersList";
 import { DutyRosterAccordion } from "@/components/kalipur/DutyRosterAccordion";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
-import { Bot, Download, Shield, Moon } from "lucide-react";
+import { Bot, Shield, Moon } from "lucide-react";
 
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
