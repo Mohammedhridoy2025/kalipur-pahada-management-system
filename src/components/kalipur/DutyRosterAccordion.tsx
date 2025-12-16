@@ -26,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, Download, FilePenLine, Trash2 } from "lucide-react";
+import { CalendarDays, Download, FilePenLine, Trash2, UserX } from "lucide-react";
 import React from 'react';
 
 type DutyRosterAccordionProps = {
@@ -35,6 +35,7 @@ type DutyRosterAccordionProps = {
   onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
   onOpenEditDialog: (memberId: string) => void;
   onGeneratePdf: (day: string | null) => void;
+  onMarkAbsent: (memberName: string, day: string) => void;
 };
 
 export function DutyRosterAccordion({
@@ -42,7 +43,8 @@ export function DutyRosterAccordion({
   dutyRoster,
   onChangeDuty,
   onOpenEditDialog,
-  onGeneratePdf
+  onGeneratePdf,
+  onMarkAbsent,
 }: DutyRosterAccordionProps) {
   const getMemberDetails = (memberName: string) => {
     return allMembers.find((m) => m.name === memberName);
@@ -108,12 +110,15 @@ export function DutyRosterAccordion({
                                 <TableCell>{member?.para || "N/A"}</TableCell>
                                 <TableCell>{member?.mobile || "-"}</TableCell>
                                 <TableCell className="text-right">
-                                  <div className="flex flex-col items-end gap-2 md:flex-row md:justify-end">
+                                  <div className="flex flex-wrap items-center justify-end gap-2">
                                     <Button variant="outline" size="sm" onClick={() => member && onOpenEditDialog(member.id)}>
                                       <FilePenLine className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">এডিট</span>
                                     </Button>
                                     <Button variant="destructive" size="sm" onClick={() => onChangeDuty(memberName, day, "remove")}>
                                       <Trash2 className="h-4 w-4 md:mr-2"/>  <span className="hidden md:inline">মুছুন</span>
+                                    </Button>
+                                    <Button variant="secondary" size="sm" onClick={() => onMarkAbsent(memberName, day)}>
+                                        <UserX className="h-4 w-4 md:mr-2" /> <span className="hidden md:inline">অনুপস্থিত</span>
                                     </Button>
                                     <Select onValueChange={(newDay) => {if(newDay) onChangeDuty(memberName, day, newDay)}}>
                                         <SelectTrigger className="h-9 text-xs w-full md:w-[130px]">

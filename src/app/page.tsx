@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useTransition, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import type { Member, DutyRoster } from "@/lib/types";
 import { initialFileData, rosterDays } from "@/lib/data";
 import { runOptimizeRoster } from "@/app/actions";
@@ -9,7 +10,7 @@ import { MembersList } from "@/components/kalipur/MembersList";
 import { DutyRosterAccordion } from "@/components/kalipur/DutyRosterAccordion";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
-import { Bot, Shield, Moon } from "lucide-react";
+import { Bot, Shield, Moon, AreaChart } from "lucide-react";
 
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
@@ -174,18 +175,39 @@ export default function Home() {
     toast({ title: "সফল", description: `ডিউটি পরিবর্তন করা হয়েছে।` });
   };
 
-  const handleOptimizeRoster = () => {
-    startTransition(async () => {
-      toast({ title: "অপ্টিমাইজ করা হচ্ছে...", description: "AI আপনার জন্য সেরা রোস্টার তৈরি করছে।" });
-      const result = await runOptimizeRoster(allMembers, dutyRoster);
-      if (result.success && result.data) {
-        setDutyRoster(result.data);
-        toast({ title: "রোস্টার অপ্টিমাইজড!", description: "AI দ্বারা একটি নতুন ডিউটি রোস্টার তৈরি করা হয়েছে।" });
-      } else {
-        toast({ title: "ত্রুটি", description: result.error, variant: "destructive" });
-      }
-    });
-  };
+  const handleMarkAbsent = (memberName: string, day: string) => {
+    try {
+        const storedAbsences = localStorage.getItem('dutyAbsences') || '{}';
+        const absences: Record<string, { date: string; day: string }[]> = JSON.parse(storedAbsences);
+
+        if (!absences[memberName]) {
+            absences[memberName] = [];
+        }
+        
+        const today = new Date().toISOString().split('T')[0];
+
+        // Prevent adding multiple absence records for the same member on the same day
+        const alreadyMarked = absences[memberName].some(record => record.date === today && record.day === day);
+
+        if (!alreadyMarked) {
+            absences[memberName].push({ date: today, day });
+            localStorage.setItem('dutyAbsences', JSON.stringify(absences));
+            toast({
+                title: "অনুপস্থিতি রেকর্ড করা হয়েছে",
+                description: `${memberName} কে ${day} এর জন্য অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`
+            });
+        } else {
+            toast({
+                title: "ইতিমধ্যে চিহ্নিত",
+                description: `${memberName} কে আজকের জন্য (${day}) ইতিমধ্যে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`,
+                variant: "destructive"
+            });
+        }
+    } catch (error) {
+        console.error("Failed to mark absence:", error);
+        toast({ title: "ত্রুটি", description: "অনুপস্থিতি রেকর্ড করা যায়নি।", variant: "destructive" });
+    }
+};
 
   const handleGeneratePdf = async (dayToPrint: string | null) => {
     const pdfContainer = pdfContainerRef.current;
@@ -285,6 +307,14 @@ export default function Home() {
             কালিপুর পাহারা ম্যানেজমেন্ট
             <Moon className="w-8 h-8"/>
           </h1>
+          <div className="mt-4">
+              <Link href="/analytics" passHref>
+                  <Button variant="outline">
+                      <AreaChart className="mr-2 h-4 w-4" />
+                      অনুপস্থিতির রিপোর্ট দেখুন
+                  </Button>
+              </Link>
+          </div>
         </header>
 
         <div className="flex flex-col md:flex-row gap-6">
@@ -304,6 +334,7 @@ export default function Home() {
             onChangeDuty={handleChangeDuty}
             onOpenEditDialog={handleOpenEditDialog}
             onGeneratePdf={handleGeneratePdf}
+            onMarkAbsent={handleMarkAbsent}
           />
         </div>
       </div>
@@ -318,5 +349,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
