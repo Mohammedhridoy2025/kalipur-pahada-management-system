@@ -196,7 +196,7 @@ export function MemberIdCard({
           </div>
         </div>
 
-        <div className="px-3 pb-1 flex justify-between items-end relative z-10 -mt-2">
+        <div className="px-3 pb-1 flex justify-between items-end relative z-10 -mt-4">
           <div>
             <h4 className="font-bold text-[10px] text-blue-900 flex items-center gap-1">
               <Phone className="w-3 h-3" />
@@ -211,11 +211,11 @@ export function MemberIdCard({
             </ul>
           </div>
           <div className="w-12 h-12 p-0.5 bg-white border border-gray-300 rounded-md">
-            <Image src={qrCodeUrl} alt="QR Code" width={56} height={56} />
+            <Image src={qrCodeUrl} alt="QR Code" width={44} height={44} className="w-full h-full" />
           </div>
         </div>
 
-        <div className="bg-blue-900 text-white text-center py-0.5 text-[8px] font-semibold z-10">
+        <div className="bg-blue-900 text-white text-center py-0.5 text-[8px] font-semibold z-10 mt-auto">
           আর্থিক সহযোগিতায়: কালিপুর গ্রামের প্রবাসীগন
         </div>
       </div>
