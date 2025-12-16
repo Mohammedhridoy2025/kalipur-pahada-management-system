@@ -191,7 +191,7 @@ export default function Home() {
     const pdfContainer = pdfContainerRef.current;
     if (!pdfContainer) return;
   
-    const logoUrl = 'https://i.postimg.cc/JzgYr01K/kalipur-paharadar-LOGO.png';
+    const logoUrl = 'https://i.postimg.cc/9MczkC5H/kalipur-paharadar-LOGO-truck.png';
     let contentHtml = `<div style="padding: 40px; font-family: 'Baloo Da 2', sans-serif;">`;
     contentHtml += `
       <div style="text-align: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #0056b3;">
@@ -278,7 +278,7 @@ export default function Home() {
       <div className="container mx-auto max-w-7xl bg-card p-4 md:p-6 rounded-xl shadow-lg border">
         <header className="text-center mb-6">
             <div className="flex justify-center mb-4">
-                <Image src="https://i.postimg.cc/JzgYr01K/kalipur-paharadar-LOGO.png" alt="কালিপুর পাহারা লোগো" width={150} height={150} className="rounded-md"/>
+                <Image src="https://i.postimg.cc/9MczkC5H/kalipur-paharadar-LOGO-truck.png" alt="কালিপুর পাহারা লোগো" width={150} height={150} className="rounded-md"/>
             </div>
           <h1 className="text-3xl md:text-4xl font-bold text-primary flex items-center justify-center gap-3 font-headline">
             <Shield className="w-8 h-8"/>

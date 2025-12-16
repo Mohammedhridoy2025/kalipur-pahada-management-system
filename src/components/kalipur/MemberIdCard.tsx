@@ -115,7 +115,7 @@ export function MemberIdCard({
       >
         <div className="absolute inset-0 flex items-center justify-center">
           <Image
-            src="https://i.postimg.cc/JzgYr01K/kalipur-paharadar-LOGO.png"
+            src="https://i.postimg.cc/9MczkC5H/kalipur-paharadar-LOGO-truck.png"
             alt="Watermark"
             width={80}
             height={80}
@@ -130,7 +130,7 @@ export function MemberIdCard({
           </div>
           <div className="w-8 h-8 bg-white rounded-md p-0.5">
             <Image
-              src="https://i.postimg.cc/JzgYr01K/kalipur-paharadar-LOGO.png"
+              src="https://i.postimg.cc/9MczkC5H/kalipur-paharadar-LOGO-truck.png"
               alt="লোগো"
               width={28}
               height={28}
