@@ -3,6 +3,7 @@ export type Member = {
   name: string;
   para: string;
   mobile: string;
+  imageUrl?: string;
 };
 
 export type DutyRoster = {

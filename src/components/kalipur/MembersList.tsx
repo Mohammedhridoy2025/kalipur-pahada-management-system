@@ -53,6 +53,8 @@ type MembersListProps = {
   onUpdateMember: (member: Member) => void;
   onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
   onOpenEditDialog: (memberId: string) => void;
+  onImageChange: (memberId: string, imageUrl: string | null) => void;
+  memberImages: { [key: string]: string };
 };
 
 export function MembersList({
@@ -61,6 +63,8 @@ export function MembersList({
   onAddMember,
   onChangeDuty,
   onOpenEditDialog,
+  onImageChange,
+  memberImages,
 }: MembersListProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -238,6 +242,8 @@ export function MembersList({
               setSelectedMemberForIdCard(null);
             }
           }}
+          onImageChange={onImageChange}
+          memberImages={memberImages}
         />
       )}
     </>

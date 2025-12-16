@@ -19,6 +19,7 @@ export default function Home() {
   const [dutyRoster, setDutyRoster] = useState<DutyRoster>({});
   const [globalMemberId, setGlobalMemberId] = useState(1);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [memberImages, setMemberImages] = useState<{ [key: string]: string }>({});
   
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
@@ -34,6 +35,7 @@ export default function Home() {
         const storedMembers = localStorage.getItem('allMembers');
         const storedRoster = localStorage.getItem('dutyRoster');
         const storedId = localStorage.getItem('globalMemberId');
+        const storedImages = localStorage.getItem('memberImages');
         
         if (storedMembers && storedRoster && storedId) {
             setAllMembers(JSON.parse(storedMembers));
@@ -64,6 +66,9 @@ export default function Home() {
             setDutyRoster(initialRoster);
             setGlobalMemberId(currentId);
         }
+        if (storedImages) {
+          setMemberImages(JSON.parse(storedImages));
+        }
     } catch (error) {
         console.error("Failed to load data from localStorage", error);
     }
@@ -77,11 +82,24 @@ export default function Home() {
             localStorage.setItem('allMembers', JSON.stringify(allMembers));
             localStorage.setItem('dutyRoster', JSON.stringify(dutyRoster));
             localStorage.setItem('globalMemberId', globalMemberId.toString());
+            localStorage.setItem('memberImages', JSON.stringify(memberImages));
         } catch (error) {
             console.error("Failed to save data to localStorage", error);
         }
     }
-  }, [allMembers, dutyRoster, globalMemberId, isDataLoaded]);
+  }, [allMembers, dutyRoster, globalMemberId, memberImages, isDataLoaded]);
+  
+  const handleImageChange = (memberId: string, imageUrl: string | null) => {
+    setMemberImages(prevImages => {
+      const newImages = { ...prevImages };
+      if (imageUrl) {
+        newImages[memberId] = imageUrl;
+      } else {
+        delete newImages[memberId];
+      }
+      return newImages;
+    });
+  };
 
   const handleAddMember = (data: { name: string; para: string; mobile?: string; assignDay?: string; }) => {
     if (allMembers.some(member => member.name === data.name)) {
@@ -284,6 +302,8 @@ export default function Home() {
             onUpdateMember={handleUpdateMember}
             onChangeDuty={handleChangeDuty}
             onOpenEditDialog={handleOpenEditDialog}
+            onImageChange={handleImageChange}
+            memberImages={memberImages}
           />
           <DutyRosterAccordion
             allMembers={allMembers}
