@@ -1,18 +1,15 @@
-
 "use client";
 
 import { useRef, useState } from "react";
 import type { Member } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Download, ShieldCheck, Phone, Upload, Trash2 } from "lucide-react";
+import { Download, Upload, Trash2, Phone } from "lucide-react";
 import Image from "next/image";
 import html2canvas from "html2canvas";
 
 const emergencyContacts = [
   { name: "কাউছার", mobile: "01874227906" },
   { name: "সাইদ", mobile: "01831385524" },
-  { name: "সাব্বির", mobile: "01830450327" },
-  { name: "সাইফুদ্দিন", mobile: "01814296777" },
 ];
 
 export function MemberIdCard({ member }: { member: Member }) {
@@ -35,11 +32,13 @@ export function MemberIdCard({ member }: { member: Member }) {
     const cardElement = cardRef.current;
     if (!cardElement) return;
 
+    // Hide buttons for screenshot
     const buttons = cardElement.querySelector('.id-card-actions');
     if (buttons) (buttons as HTMLElement).style.display = 'none';
 
     const canvas = await html2canvas(cardElement, { scale: 3, useCORS: true });
     
+    // Show buttons again
     if (buttons) (buttons as HTMLElement).style.display = 'flex';
 
     const imgData = canvas.toDataURL("image/png");
@@ -60,25 +59,28 @@ export function MemberIdCard({ member }: { member: Member }) {
     <div className="font-body">
       <div
         ref={cardRef}
-        className="w-[312px] h-[192px] bg-white rounded-md shadow-lg overflow-hidden border border-blue-800 relative flex flex-col"
+        className="w-[312px] h-[192px] bg-white rounded-lg shadow-lg overflow-hidden border-2 border-blue-900 relative flex flex-col font-body"
       >
-        <div className="bg-blue-800 text-white p-1.5">
-          <div className="flex justify-between items-center">
+        {/* Watermark */}
+        <div className="absolute inset-0 flex items-center justify-center">
+            <Image src="https://i.postimg.cc/JzgYr01K/kalipur-paharadar-LOGO.png" alt="Watermark" width={80} height={80} className="opacity-10" />
+        </div>
+
+        {/* Header */}
+        <div className="bg-blue-900 text-white p-2 flex justify-between items-center z-10">
             <div>
-              <h2 className="font-bold text-[10px]">গ্রাম প্রতিরক্ষা দল (VDP)</h2>
-              <p className="text-[8px]">কালিপুর গ্রাম, হোমনা, কুমিল্লা</p>
+                <h2 className="font-bold text-sm">গ্রাম প্রতিরক্ষা দল (VDP)</h2>
+                <p className="text-xs">কালিপুর গ্রাম, হোমনা, কুমিল্লা</p>
             </div>
-             <Image src="https://i.postimg.cc/JzgYr01K/kalipur-paharadar-LOGO.png" alt="লোগো" width={28} height={28} className="rounded-sm"/>
-          </div>
+            <div className="w-8 h-8 bg-white rounded-md p-0.5">
+                <Image src="https://i.postimg.cc/JzgYr01K/kalipur-paharadar-LOGO.png" alt="লোগো" width={28} height={28} />
+            </div>
         </div>
         
-        <div className="p-1.5 bg-gray-50 relative flex-1 flex flex-col justify-between">
-            <div className="absolute inset-0 flex items-center justify-center">
-                <Image src="https://i.postimg.cc/JzgYr01K/kalipur-paharadar-LOGO.png" alt="Watermark" width={80} height={80} className="opacity-10" />
-            </div>
-
-          <div className="flex gap-2 relative">
-            <div className="w-[64px] h-[78px] bg-gray-300 rounded-sm overflow-hidden shadow-md group/photo relative flex-shrink-0">
+        {/* Main Content */}
+        <div className="flex-1 p-3 flex gap-3 relative z-10">
+            {/* Photo */}
+            <div className="w-20 h-24 bg-gray-200 rounded-md overflow-hidden shadow-md group/photo relative flex-shrink-0 border-2 border-white">
                <Image
                 src={memberImage || "https://picsum.photos/seed/1/200/300"}
                 alt={member.name}
@@ -87,48 +89,50 @@ export function MemberIdCard({ member }: { member: Member }) {
                 data-ai-hint="person photo"
               />
               <div className="id-card-actions absolute inset-0 bg-black bg-opacity-50 flex flex-col items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-opacity">
-                <Button size="sm" variant="ghost" className="text-white hover:bg-white/20 h-5 text-[10px] px-1" onClick={() => fileInputRef.current?.click()}>
-                    <Upload className="mr-1 h-2 w-2"/> ছবি
+                <Button size="sm" variant="ghost" className="text-white hover:bg-white/20 h-6 text-xs px-2" onClick={() => fileInputRef.current?.click()}>
+                    <Upload className="mr-1 h-3 w-3"/> ছবি
                 </Button>
                 {memberImage && (
-                    <Button size="sm" variant="ghost" className="text-white hover:bg-white/20 h-5 text-[10px] px-1" onClick={() => setMemberImage(null)}>
-                        <Trash2 className="mr-1 h-2 w-2"/> মুছুন
+                    <Button size="sm" variant="ghost" className="text-white hover:bg-white/20 h-6 text-xs px-2" onClick={() => setMemberImage(null)}>
+                        <Trash2 className="mr-1 h-3 w-3"/> মুছুন
                     </Button>
                 )}
               </div>
             </div>
 
-            <div className="flex-1 pt-0.5">
-              <h3 className="text-base font-bold text-blue-900 leading-tight">{member.name}</h3>
-              <div className="inline-block bg-blue-800 text-white px-1.5 py-0 rounded-full my-0.5 text-[10px]">
-                আইডি: {member.id}
-              </div>
-              <p className="text-gray-600 text-[9px] leading-snug">ঠিকানা: {member.para}, কালিপুর</p>
-              {member.mobile && <p className="text-gray-600 text-[9px] leading-snug">মোবাইল: {member.mobile}</p>}
+            {/* Info */}
+            <div className="flex-1 flex flex-col">
+                <h3 className="text-xl font-bold text-blue-900 -mb-1">{member.name}</h3>
+                <div className="inline-block bg-blue-900 text-white px-3 py-0.5 rounded-full my-1 text-sm self-start">
+                    আইডি: {member.id}
+                </div>
+                <p className="text-gray-700 text-xs">ঠিকানা: {member.para}, কালিপুর</p>
+                {member.mobile && <p className="text-gray-700 text-xs">মোবাইল: {member.mobile}</p>}
             </div>
-          </div>
-          
-          <div className="flex justify-between items-end relative">
-            <div>
-              <h4 className="font-bold text-[9px] text-blue-900 flex items-center gap-1 mb-0.5">
-                <Phone className="w-3 h-3"/>
-                জরুরি যোগাযোগ
-              </h4>
-              <ul className="text-[8px] text-gray-700 space-y-0">
-                {emergencyContacts.slice(0,2).map((contact) => (
-                  <li key={contact.name} className="font-medium">
-                    {contact.name} - {contact.mobile}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="w-[50px] h-[50px] p-0.5 bg-white border border-gray-300 rounded-sm">
-              <Image src={qrCodeUrl} alt="QR Code" width={50} height={50} />
-            </div>
-          </div>
         </div>
 
-        <div className="bg-blue-800 text-white text-center py-0.5 text-[7px] font-semibold">
+        {/* Bottom Section */}
+        <div className="px-3 pb-2 flex justify-between items-end relative z-10 -mt-2">
+            <div>
+                <h4 className="font-bold text-xs text-blue-900 flex items-center gap-1">
+                    <Phone className="w-3 h-3"/>
+                    জরুরি যোগাযোগ
+                </h4>
+                <ul className="text-[10px] text-gray-800 space-y-0.5 mt-1">
+                    {emergencyContacts.map((contact) => (
+                    <li key={contact.name} className="font-semibold">
+                        {contact.name} - {contact.mobile}
+                    </li>
+                    ))}
+                </ul>
+            </div>
+            <div className="w-16 h-16 p-1 bg-white border border-gray-300 rounded-md">
+                <Image src={qrCodeUrl} alt="QR Code" width={64} height={64} />
+            </div>
+        </div>
+        
+        {/* Footer */}
+        <div className="bg-blue-900 text-white text-center py-0.5 text-[8px] font-semibold z-10">
             আর্থিক সহযোগিতায়: কালিপুর গ্রামের প্রবাসীগন
         </div>
       </div>
