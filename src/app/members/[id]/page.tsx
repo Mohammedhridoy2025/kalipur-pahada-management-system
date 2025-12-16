@@ -3,16 +3,18 @@
 
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { Member } from '@/lib/types';
+import type { Member, DutyRoster } from '@/lib/types';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Shield, User, MapPin, Phone, Hash } from 'lucide-react';
+import { Shield, User, MapPin, Phone, Hash, CalendarCheck } from 'lucide-react';
+import { rosterDays } from '@/lib/data';
 
 export default function MemberProfilePage() {
   const params = useParams();
   const id = params.id as string;
   const [member, setMember] = useState<Member | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [dutyDay, setDutyDay] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -20,17 +22,32 @@ export default function MemberProfilePage() {
       try {
         const storedMembers = localStorage.getItem('allMembers');
         const storedImages = localStorage.getItem('memberImages');
+        const storedRoster = localStorage.getItem('dutyRoster');
         
+        let foundMember: Member | null = null;
         if (storedMembers) {
           const allMembers: Member[] = JSON.parse(storedMembers);
-          const foundMember = allMembers.find(m => m.id === id);
-          setMember(foundMember || null);
+          foundMember = allMembers.find(m => m.id === id) || null;
+          setMember(foundMember);
         }
 
         if (storedImages) {
           const memberImages: { [key: string]: string } = JSON.parse(storedImages);
           setImageUrl(memberImages[id] || null);
         }
+
+        if (storedRoster && foundMember) {
+            const dutyRoster: DutyRoster = JSON.parse(storedRoster);
+            let dayFound = null;
+            for (const day of rosterDays) {
+                if (dutyRoster[day]?.includes(foundMember.name)) {
+                    dayFound = day;
+                    break;
+                }
+            }
+            setDutyDay(dayFound);
+        }
+
       } catch (error) {
         console.error("Failed to load member data from localStorage", error);
       } finally {
@@ -96,6 +113,13 @@ export default function MemberProfilePage() {
                 <p><span className="font-semibold">মোবাইল:</span> {member.mobile}</p>
               </div>
             )}
+            <div className="flex items-center gap-4 text-gray-700">
+                <CalendarCheck className="w-5 h-5 text-blue-700"/>
+                <p>
+                    <span className="font-semibold">ডিউটির দিন:</span> 
+                    {dutyDay ? <span className="font-bold text-green-700 ml-1">{dutyDay}</span> : <span className="text-red-600 ml-1">এখনো কোনো ডিউটি নেই</span>}
+                </p>
+            </div>
           </div>
         </CardContent>
       </Card>
