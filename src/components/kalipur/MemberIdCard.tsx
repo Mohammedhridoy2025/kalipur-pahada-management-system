@@ -78,7 +78,7 @@ export function MemberIdCard({ member }: { member: Member }) {
         </div>
         
         {/* Main Content */}
-        <div className="flex-1 p-3 flex gap-3 relative z-10">
+        <div className="flex-1 px-3 py-2 flex gap-3 relative z-10">
             {/* Photo */}
             <div className="w-20 h-24 bg-gray-200 rounded-md overflow-hidden shadow-md group/photo relative flex-shrink-0 border-2 border-white">
                <Image
@@ -101,33 +101,33 @@ export function MemberIdCard({ member }: { member: Member }) {
             </div>
 
             {/* Info */}
-            <div className="flex-1 flex flex-col">
-                <h3 className="text-xl font-bold text-blue-900 -mb-1">{member.name}</h3>
-                <div className="inline-block bg-blue-900 text-white px-3 py-0.5 rounded-full my-1 text-sm self-start">
+            <div className="flex-1 flex flex-col justify-center">
+                <h3 className="text-lg font-bold text-blue-900 leading-tight">{member.name}</h3>
+                <div className="inline-block bg-blue-900 text-white px-2 py-0 my-1 text-xs self-start rounded-full">
                     আইডি: {member.id}
                 </div>
-                <p className="text-gray-700 text-xs">ঠিকানা: {member.para}, কালিপুর</p>
-                {member.mobile && <p className="text-gray-700 text-xs">মোবাইল: {member.mobile}</p>}
+                <p className="text-gray-700 text-xs leading-snug">ঠিকানা: {member.para}, কালিপুর</p>
+                {member.mobile && <p className="text-gray-700 text-xs leading-snug">মোবাইল: {member.mobile}</p>}
             </div>
         </div>
 
         {/* Bottom Section */}
-        <div className="px-3 pb-2 flex justify-between items-end relative z-10 -mt-2">
+        <div className="px-3 pb-1 flex justify-between items-end relative z-10 -mt-2">
             <div>
                 <h4 className="font-bold text-xs text-blue-900 flex items-center gap-1">
                     <Phone className="w-3 h-3"/>
                     জরুরি যোগাযোগ
                 </h4>
-                <ul className="text-[10px] text-gray-800 space-y-0.5 mt-1">
+                <ul className="text-[10px] text-gray-800 space-y-0 mt-0.5">
                     {emergencyContacts.map((contact) => (
-                    <li key={contact.name} className="font-semibold">
+                    <li key={contact.name} className="font-semibold leading-tight">
                         {contact.name} - {contact.mobile}
                     </li>
                     ))}
                 </ul>
             </div>
-            <div className="w-16 h-16 p-1 bg-white border border-gray-300 rounded-md">
-                <Image src={qrCodeUrl} alt="QR Code" width={64} height={64} />
+            <div className="w-14 h-14 p-0.5 bg-white border border-gray-300 rounded-md">
+                <Image src={qrCodeUrl} alt="QR Code" width={56} height={56} />
             </div>
         </div>
         
