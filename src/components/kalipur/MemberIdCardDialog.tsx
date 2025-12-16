@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { MemberIdCard } from "./MemberIdCard";
 
@@ -33,6 +34,9 @@ export function MemberIdCardDialog({
       <DialogContent className="max-w-max p-8">
         <DialogHeader>
           <DialogTitle className="mb-4">সদস্যের আইডি কার্ড</DialogTitle>
+          <DialogDescription>
+            এখান থেকে সদস্যের ছবি পরিবর্তন ও আইডি কার্ড ডাউনলোড করা যাবে।
+          </DialogDescription>
         </DialogHeader>
         <MemberIdCard member={member} onImageChange={onImageChange} initialImageUrl={initialImageUrl} />
       </DialogContent>
