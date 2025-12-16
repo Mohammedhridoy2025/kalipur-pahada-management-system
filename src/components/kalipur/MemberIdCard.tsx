@@ -145,84 +145,86 @@ export function MemberIdCard({
         </div>
 
         {/* Main Content */}
-        <div className="px-3 py-1 flex-grow flex gap-3 relative z-10">
-          <div className="w-20 h-[80px] mt-1 bg-gray-200 rounded-md overflow-hidden shadow-md group/photo relative flex-shrink-0 border-2 border-white">
-            <Image
-              src={memberImage || "https://i.postimg.cc/7Ycf2W4q/default-avatar.png"}
-              alt={member.name}
-              fill
-              className="object-cover object-top"
-              data-ai-hint="person photo"
-              unoptimized
-            />
-            <div className="id-card-actions absolute inset-0 bg-black bg-opacity-50 flex flex-col items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-opacity">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-white hover:bg-white/20 h-6 text-xs px-2"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-              >
-                {isUploading ? (
-                   <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <>
-                    <Upload className="mr-1 h-3 w-3" /> ছবি
-                  </>
-                )}
-              </Button>
-              {memberImage && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-white hover:bg-white/20 h-6 text-xs px-2"
-                  onClick={handleRemoveImage}
-                  disabled={isUploading}
-                >
-                  <Trash2 className="mr-1 h-3 w-3" /> মুছুন
-                </Button>
-              )}
-            </div>
-          </div>
+        <div className="px-3 py-1 flex-grow flex flex-col relative z-10">
+          <div className="flex gap-3 flex-shrink-0">
+              <div className="w-20 h-[80px] mt-1 bg-gray-200 rounded-md overflow-hidden shadow-md group/photo relative flex-shrink-0 border-2 border-white">
+                  <Image
+                  src={memberImage || "https://i.postimg.cc/7Ycf2W4q/default-avatar.png"}
+                  alt={member.name}
+                  fill
+                  className="object-cover object-top"
+                  data-ai-hint="person photo"
+                  unoptimized
+                  />
+                  <div className="id-card-actions absolute inset-0 bg-black bg-opacity-50 flex flex-col items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-opacity">
+                  <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-white hover:bg-white/20 h-6 text-xs px-2"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploading}
+                  >
+                      {isUploading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                      <>
+                          <Upload className="mr-1 h-3 w-3" /> ছবি
+                      </>
+                      )}
+                  </Button>
+                  {memberImage && (
+                      <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-white hover:bg-white/20 h-6 text-xs px-2"
+                      onClick={handleRemoveImage}
+                      disabled={isUploading}
+                      >
+                      <Trash2 className="mr-1 h-3 w-3" /> মুছুন
+                      </Button>
+                  )}
+                  </div>
+              </div>
 
-          <div className="flex-1 flex flex-col justify-start pt-2">
-            <h3 className="text-base font-bold text-blue-900 leading-tight">
-              {member.name}
-            </h3>
-            <div className="inline-block bg-blue-900 text-white px-2 py-0 my-0.5 text-xs self-start rounded-full">
-              আইডি: {member.id}
-            </div>
-            <p className="text-gray-700 text-xs leading-snug">
-              ঠিকানা: {member.para}, কালিপুর
-            </p>
-            {member.mobile && (
-              <p className="text-gray-700 text-xs leading-snug">
-                মোবাইল: {member.mobile}
-              </p>
-            )}
+              <div className="flex-1 flex flex-col justify-start pt-2">
+                  <h3 className="text-base font-bold text-blue-900 leading-tight">
+                  {member.name}
+                  </h3>
+                  <div className="inline-block bg-blue-900 text-white px-2 py-0 my-0.5 text-xs self-start rounded-full">
+                  আইডি: {member.id}
+                  </div>
+                  <p className="text-gray-700 text-xs leading-snug">
+                  ঠিকানা: {member.para}, কালিপুর
+                  </p>
+                  {member.mobile && (
+                  <p className="text-gray-700 text-xs leading-snug">
+                      মোবাইল: {member.mobile}
+                  </p>
+                  )}
+              </div>
+          </div>
+          
+          {/* Footer Area within Main Content */}
+          <div className="mt-auto pb-1 flex justify-between items-end">
+              <div>
+                <h4 className="font-bold text-[10px] text-blue-900 flex items-center gap-1">
+                  <Phone className="w-3 h-3" />
+                  জরুরি যোগাযোগ
+                </h4>
+                <ul className="grid grid-cols-2 gap-x-2 text-[9px] text-gray-800 mt-0.5">
+                  {emergencyContacts.map((contact) => (
+                    <li key={contact.name} className="font-semibold leading-tight whitespace-nowrap">
+                      {contact.name}-{contact.mobile}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="w-12 h-12 p-0.5 bg-white border border-gray-300 rounded-md self-end flex-shrink-0">
+                <Image src={qrCodeUrl} alt="QR Code" width={44} height={44} className="w-full h-full" unoptimized />
+              </div>
           </div>
         </div>
         
-        {/* Footer Area */}
-        <div className="px-3 pb-1 flex justify-between items-end relative z-10 -mt-2 flex-shrink-0">
-          <div>
-            <h4 className="font-bold text-[10px] text-blue-900 flex items-center gap-1">
-              <Phone className="w-3 h-3" />
-              জরুরি যোগাযোগ
-            </h4>
-             <ul className="grid grid-cols-2 gap-x-2 text-[9px] text-gray-800 mt-0.5">
-              {emergencyContacts.map((contact) => (
-                <li key={contact.name} className="font-semibold leading-tight whitespace-nowrap">
-                  {contact.name}-{contact.mobile}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="w-12 h-12 p-0.5 bg-white border border-gray-300 rounded-md self-end">
-            <Image src={qrCodeUrl} alt="QR Code" width={44} height={44} className="w-full h-full" unoptimized />
-          </div>
-        </div>
-
         {/* Blue Bottom Banner */}
         <div className="bg-blue-900 text-white text-center py-0.5 text-[8px] font-semibold z-10 flex-shrink-0">
           আর্থিক সহযোগিতায়: কালিপুর গ্রামের প্রবাসীগন
