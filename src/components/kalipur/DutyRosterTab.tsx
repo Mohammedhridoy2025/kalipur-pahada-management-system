@@ -190,11 +190,13 @@ export function DutyRosterTab({
                                   return (
                                   <TableRow key={`${day}-${memberName}-printable`}>
                                       <TableCell className="font-mono">{index + 1}</TableCell>
-                                      <TableCell className="font-medium flex items-center gap-2">
-                                        {memberName}
-                                        {memberName === leader && (
-                                          <Badge variant="destructive" className="flex-shrink-0">লিডার</Badge>
-                                        )}
+                                      <TableCell className="font-medium">
+                                        <div className="flex items-center gap-2">
+                                          {memberName}
+                                          {memberName === leader && (
+                                            <Badge variant="destructive" className="whitespace-nowrap">লিডার</Badge>
+                                          )}
+                                        </div>
                                       </TableCell>
                                       <TableCell>{member?.para || "N/A"}</TableCell>
                                       <TableCell>{member?.mobile || "-"}</TableCell>
@@ -301,11 +303,13 @@ export function DutyRosterTab({
                                         return (
                                         <TableRow key={`${day}-${memberName}-full-printable`}>
                                             <TableCell className="font-mono">{index + 1}</TableCell>
-                                            <TableCell className="font-medium flex items-center gap-2">
-                                              {memberName}
-                                              {memberName === leader && (
-                                                <Badge variant="destructive" className="flex-shrink-0">লিডার</Badge>
-                                              )}
+                                            <TableCell className="font-medium">
+                                              <div className="flex items-center gap-2">
+                                                {memberName}
+                                                {memberName === leader && (
+                                                  <Badge variant="destructive" className="whitespace-nowrap">লিডার</Badge>
+                                                )}
+                                              </div>
                                             </TableCell>
                                             <TableCell>{member?.para || "N/A"}</TableCell>
                                             <TableCell>{member?.mobile || "-"}</TableCell>
