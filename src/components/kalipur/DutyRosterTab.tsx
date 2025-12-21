@@ -57,6 +57,15 @@ const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: bool
     </span>
 );
 
+type DutyRosterTabProps = {
+  allMembers: Member[];
+  dutyRoster: DutyRoster;
+  onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
+  onOpenEditDialog: (memberId: string) => void;
+  onMarkAbsent: (memberName: string, day: string) => void;
+  onSetLeader: (day: string, memberName: string) => void;
+};
+
 
 export function DutyRosterTab({
   allMembers,
@@ -200,43 +209,45 @@ export function DutyRosterTab({
                 </div>
                 <AccordionContent>
                   <div className="border rounded-md bg-background/50">
-                    <div id={`roster-table-${day.replace(/\s+/g, '-')}`} className="bg-white p-4">
-                        <Table>
-                          <TableHeader>
-                              <TableRow>
-                              <TableHead className="w-[50px]">নং</TableHead>
-                              <TableHead>নাম</TableHead>
-                              <TableHead>পাড়া</TableHead>
-                              <TableHead>মোবাইল</TableHead>
-                              </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                              {sortedMembers.length > 0 ? (
-                              sortedMembers.map((memberName, index) => {
-                                  const member = getMemberDetails(memberName);
-                                  return (
-                                  <TableRow key={`${day}-${memberName}-printable`}>
-                                      <TableCell className="font-mono">{index + 1}</TableCell>
-                                      <TableCell className="font-medium">
-                                        <div className="flex items-center gap-2">
-                                          {memberName}
-                                          {leaders.includes(memberName) && <LeaderBadge />}
-                                        </div>
-                                      </TableCell>
-                                      <TableCell>{member?.para || "N/A"}</TableCell>
-                                      <TableCell>{member?.mobile || "-"}</TableCell>
+                    <div id={`roster-table-${day.replace(/\s+/g, '-')}`} className="bg-white">
+                        <div className="p-4">
+                            <Table>
+                              <TableHeader>
+                                  <TableRow>
+                                  <TableHead className="w-[50px]">নং</TableHead>
+                                  <TableHead>নাম</TableHead>
+                                  <TableHead>পাড়া</TableHead>
+                                  <TableHead>মোবাইল</TableHead>
                                   </TableRow>
-                                  );
-                              })
-                              ) : (
-                              <TableRow>
-                                  <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
-                                  এই দিনে কোনো ডিউটি নেই।
-                                  </TableCell>
-                              </TableRow>
-                              )}
-                          </TableBody>
-                        </Table>
+                              </TableHeader>
+                              <TableBody>
+                                  {sortedMembers.length > 0 ? (
+                                  sortedMembers.map((memberName, index) => {
+                                      const member = getMemberDetails(memberName);
+                                      return (
+                                      <TableRow key={`${day}-${memberName}-printable`}>
+                                          <TableCell className="font-mono">{index + 1}</TableCell>
+                                          <TableCell className="font-medium">
+                                            <div className="flex items-center gap-2">
+                                              {memberName}
+                                              {leaders.includes(memberName) && <LeaderBadge />}
+                                            </div>
+                                          </TableCell>
+                                          <TableCell>{member?.para || "N/A"}</TableCell>
+                                          <TableCell>{member?.mobile || "-"}</TableCell>
+                                      </TableRow>
+                                      );
+                                  })
+                                  ) : (
+                                  <TableRow>
+                                      <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
+                                      এই দিনে কোনো ডিউটি নেই।
+                                      </TableCell>
+                                  </TableRow>
+                                  )}
+                              </TableBody>
+                            </Table>
+                        </div>
                     </div>
                     {sortedMembers.length > 0 && (
                         <div className="p-2 border-t">
