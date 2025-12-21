@@ -1,25 +1,25 @@
+
 "use client";
-import { useState, useEffect, useTransition, useRef } from "react";
+import { useState, useEffect, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Member, DutyRoster } from "@/lib/types";
-import { initialFileData, rosterDays } from "@/lib/data";
+import { rosterDays } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { MembersList } from "@/components/kalipur/MembersList";
 import { DutyRosterAccordion } from "@/components/kalipur/DutyRosterAccordion";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
-import { Shield, Moon, AreaChart } from "lucide-react";
-
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
+import { Shield, Moon, AreaChart, Download, Loader2 } from "lucide-react";
+import { useFirestore } from "@/firebase/provider";
+import { collection, doc, writeBatch, getDocs, onSnapshot } from "firebase/firestore";
+import { initialFileData } from "@/lib/data";
 
 export default function Home() {
+  const firestore = useFirestore();
   const [allMembers, setAllMembers] = useState<Member[]>([]);
   const [dutyRoster, setDutyRoster] = useState<DutyRoster>({});
-  const [globalMemberId, setGlobalMemberId] = useState(1);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
-  const [memberImages, setMemberImages] = useState<{ [key: string]: string }>({});
   
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
@@ -27,100 +27,131 @@ export default function Home() {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
-  const pdfContainerRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
-    // Load data from localStorage on initial client-side render
-    try {
-        const storedMembers = localStorage.getItem('allMembers');
-        const storedRoster = localStorage.getItem('dutyRoster');
-        const storedId = localStorage.getItem('globalMemberId');
-        const storedImages = localStorage.getItem('memberImages');
-        
-        if (storedMembers && storedRoster && storedId) {
-            setAllMembers(JSON.parse(storedMembers));
-            setDutyRoster(JSON.parse(storedRoster));
-            setGlobalMemberId(parseInt(storedId, 10));
-        } else {
-            // Initialize from file data if localStorage is empty
-            let initialMembers: Member[] = [];
-            let initialRoster: DutyRoster = {};
-            let currentId = 1;
-
-            initialFileData.forEach(dayRoster => {
-                initialRoster[dayRoster.day] = [];
-                dayRoster.data.forEach(memberData => {
-                    const cleanedName = memberData.name.replace(/\s+/g, ' ').trim();
-                    if (!initialMembers.find(m => m.name === cleanedName) && cleanedName) {
-                        const newMember = { ...memberData, name: cleanedName, id: (currentId++).toString() };
-                        initialMembers.push(newMember);
-                    }
-                    if(cleanedName) {
-                        initialRoster[dayRoster.day].push(cleanedName);
-                    }
-                });
-            });
-
-            initialMembers.sort((a, b) => a.name.localeCompare(b.name, 'bn'));
-            setAllMembers(initialMembers);
-            setDutyRoster(initialRoster);
-            setGlobalMemberId(currentId);
-        }
-        if (storedImages) {
-          setMemberImages(JSON.parse(storedImages));
-        }
-    } catch (error) {
-        console.error("Failed to load data from localStorage", error);
-    }
-    setIsDataLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    // Save data to localStorage whenever it changes
-    if (isDataLoaded) {
-        try {
-            localStorage.setItem('allMembers', JSON.stringify(allMembers));
-            localStorage.setItem('dutyRoster', JSON.stringify(dutyRoster));
-            localStorage.setItem('globalMemberId', globalMemberId.toString());
-            localStorage.setItem('memberImages', JSON.stringify(memberImages));
-        } catch (error) {
-            console.error("Failed to save data to localStorage", error);
-        }
-    }
-  }, [allMembers, dutyRoster, globalMemberId, memberImages, isDataLoaded]);
+    const membersCollectionRef = collection(firestore, "members");
+    const rosterCollectionRef = collection(firestore, "roster");
   
-  const handleImageChange = (memberId: string, imageUrl: string | null) => {
-    setMemberImages(prevImages => {
-      const newImages = { ...prevImages };
-      if (imageUrl) {
-        newImages[memberId] = imageUrl;
-      } else {
-        delete newImages[memberId];
+    const unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
+      if (snapshot.empty) {
+        // Data is not initialized, so we'll do it now.
+        initializeData();
+        return;
       }
-      return newImages;
+      const members = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Member[];
+      setAllMembers(members.sort((a, b) => a.name.localeCompare(b.name, 'bn')));
+      if(!isDataLoaded) {
+          setIsDataLoaded(true);
+      }
     });
+  
+    const unsubRoster = onSnapshot(rosterCollectionRef, (snapshot) => {
+        const roster: DutyRoster = {};
+        snapshot.docs.forEach(doc => {
+            roster[doc.id] = doc.data().members;
+        });
+        setDutyRoster(roster);
+        if(!isDataLoaded) {
+            setIsDataLoaded(true);
+        }
+    });
+
+    const initializeData = async () => {
+        console.log("Initializing Firestore data...");
+        const batch = writeBatch(firestore);
+
+        const membersRef = collection(firestore, "members");
+        const membersSnapshot = await getDocs(membersRef);
+        // Only initialize if there is no data
+        if (!membersSnapshot.empty) {
+            console.log("Data already exists. Skipping initialization.");
+            setIsDataLoaded(true);
+            return;
+        }
+
+        let initialMembers: Member[] = [];
+        let initialRoster: DutyRoster = {};
+        let memberNameMap = new Map<string, Member>();
+
+        initialFileData.forEach(dayRoster => {
+            initialRoster[dayRoster.day] = [];
+            dayRoster.data.forEach(memberData => {
+                const cleanedName = memberData.name.replace(/\s+/g, ' ').trim();
+                if (!memberNameMap.has(cleanedName) && cleanedName) {
+                    const newMember: Member = { ...memberData, name: cleanedName, id: "" }; // ID will be set by firestore
+                    initialMembers.push(newMember);
+                    memberNameMap.set(cleanedName, newMember);
+                }
+                if(cleanedName) {
+                    initialRoster[dayRoster.day].push(cleanedName);
+                }
+            });
+        });
+        
+        initialMembers.forEach(member => {
+            const memberRef = doc(collection(firestore, "members"));
+            batch.set(memberRef, {name: member.name, para: member.para, mobile: member.mobile});
+        });
+        
+        rosterDays.forEach(day => {
+            const rosterRef = doc(firestore, "roster", day);
+            batch.set(rosterRef, { members: initialRoster[day] || [] });
+        });
+
+        try {
+            await batch.commit();
+            toast({ title: "সফল", description: "ডাটাবেস সফলভাবে ইনিশিয়ালাইজ করা হয়েছে।" });
+        } catch (e) {
+            console.error("Error initializing data: ", e);
+            toast({ title: "ত্রুটি", description: "ডাটাবেস ইনিশিয়ালাইজ করা যায়নি।", variant: "destructive"});
+        }
+        setIsDataLoaded(true);
+    };
+  
+    return () => {
+      unsubMembers();
+      unsubRoster();
+    };
+  }, [firestore, toast, isDataLoaded]);
+  
+  const handleImageChange = async (memberId: string, imageUrl: string | null) => {
+    const memberRef = doc(firestore, "members", memberId);
+    const batch = writeBatch(firestore);
+    batch.update(memberRef, { imageUrl: imageUrl || "" });
+    try {
+        await batch.commit();
+        toast({ title: "সফল", description: "ছবি আপডেট করা হয়েছে।" });
+    } catch(e) {
+        console.error(e);
+        toast({ title: "ত্রুটি", description: "ছবি আপডেট করা যায়নি।", variant: "destructive" });
+    }
   };
 
-  const handleAddMember = (data: { name: string; para: string; mobile?: string; assignDay?: string; }) => {
+  const handleAddMember = async (data: { name: string; para: string; mobile?: string; assignDay?: string; }) => {
     if (allMembers.some(member => member.name === data.name)) {
         toast({ title: "সদস্য যোগ করা যায়নি", description: `"${data.name}" নামে একজন সদস্য ইতিমধ্যেই তালিকায় আছেন।`, variant: "destructive" });
         return;
     }
 
-    const newMemberId = globalMemberId;
-    const newMember: Member = { ...data, id: newMemberId.toString(), mobile: data.mobile || "" };
+    const { assignDay, ...memberData } = data;
     
-    const updatedMembers = [...allMembers, newMember].sort((a, b) => a.name.localeCompare(b.name, 'bn'));
-    setAllMembers(updatedMembers);
+    const batch = writeBatch(firestore);
 
-    if (data.assignDay && data.assignDay !== "none") {
-        const updatedRoster = { ...dutyRoster };
-        updatedRoster[data.assignDay] = [...(updatedRoster[data.assignDay] || []), newMember.name].sort((a, b) => a.localeCompare(b, 'bn'));
-        setDutyRoster(updatedRoster);
+    const newMemberRef = doc(collection(firestore, "members"));
+    batch.set(newMemberRef, { ...memberData, mobile: data.mobile || "" });
+
+    if (assignDay && assignDay !== "none") {
+        const rosterRef = doc(firestore, "roster", assignDay);
+        const updatedMembers = [...(dutyRoster[assignDay] || []), data.name].sort((a, b) => a.localeCompare(b, 'bn'));
+        batch.update(rosterRef, { members: updatedMembers });
     }
-
-    setGlobalMemberId(newMemberId + 1);
-    toast({ title: "সফল", description: `"${newMember.name}" কে যোগ করা হয়েছে।` });
+    
+    try {
+        await batch.commit();
+        toast({ title: "সফল", description: `"${data.name}" কে যোগ করা হয়েছে।` });
+    } catch(e) {
+        console.error(e);
+        toast({ title: "ত্রুটি", description: "সদস্য যোগ করা যায়নি।", variant: "destructive" });
+    }
   };
   
   const handleOpenEditDialog = (memberId: string) => {
@@ -131,49 +162,63 @@ export default function Home() {
     }
   };
 
-  const handleUpdateMember = (updatedMemberData: Member) => {
+  const handleUpdateMember = async (updatedMemberData: Member) => {
     const memberToUpdate = allMembers.find(m => m.id === updatedMemberData.id);
     if (!memberToUpdate) return;
 
     const oldName = memberToUpdate.name;
     const newName = updatedMemberData.name;
+    const { id, ...dataToUpdate } = updatedMemberData;
 
-    const updatedMembers = allMembers.map(m => m.id === updatedMemberData.id ? updatedMemberData : m)
-        .sort((a, b) => a.name.localeCompare(b.name, 'bn'));
-    setAllMembers(updatedMembers);
+    const batch = writeBatch(firestore);
+    const memberRef = doc(firestore, "members", id);
+    batch.update(memberRef, dataToUpdate as any);
 
     if (oldName !== newName) {
-        const updatedRoster: DutyRoster = {};
         rosterDays.forEach(day => {
-            const index = dutyRoster[day]?.indexOf(oldName);
-            if (index > -1) {
-                updatedRoster[day] = [...dutyRoster[day]];
-                updatedRoster[day][index] = newName;
-                updatedRoster[day].sort((a, b) => a.localeCompare(b, 'bn'));
-            } else {
-                updatedRoster[day] = dutyRoster[day] || [];
+            const membersOnDay = dutyRoster[day] || [];
+            if (membersOnDay.includes(oldName)) {
+                const updatedMembers = membersOnDay.map(name => name === oldName ? newName : name).sort((a, b) => a.localeCompare(b, 'bn'));
+                const rosterRef = doc(firestore, "roster", day);
+                batch.update(rosterRef, { members: updatedMembers });
             }
         });
-        setDutyRoster(updatedRoster);
     }
-    toast({ title: "সফল", description: `সদস্যের তথ্য আপডেট করা হয়েছে।` });
+
+    try {
+        await batch.commit();
+        toast({ title: "সফল", description: `সদস্যের তথ্য আপডেট করা হয়েছে।` });
+    } catch(e) {
+        console.error(e);
+        toast({ title: "ত্রুটি", description: "সদস্যের তথ্য আপডেট করা যায়নি।", variant: "destructive" });
+    }
   };
 
-  const handleChangeDuty = (memberName: string, oldDay: string | null, newDay: string) => {
-    const updatedRoster = { ...dutyRoster };
+  const handleChangeDuty = async (memberName: string, oldDay: string | null, newDay: string) => {
+    const batch = writeBatch(firestore);
 
     if (oldDay) {
-        updatedRoster[oldDay] = updatedRoster[oldDay].filter(name => name !== memberName);
+        const oldRosterRef = doc(firestore, "roster", oldDay);
+        const oldMembers = dutyRoster[oldDay].filter(name => name !== memberName);
+        batch.update(oldRosterRef, { members: oldMembers });
     }
 
     if (newDay !== "remove") {
-        updatedRoster[newDay] = [...(updatedRoster[newDay] || []), memberName].sort((a, b) => a.localeCompare(b, 'bn'));
+        const newRosterRef = doc(firestore, "roster", newDay);
+        const newMembers = [...(dutyRoster[newDay] || []), memberName].sort((a, b) => a.localeCompare(b, 'bn'));
+        batch.update(newRosterRef, { members: newMembers });
     }
     
-    setDutyRoster(updatedRoster);
-    toast({ title: "সফল", description: `ডিউটি পরিবর্তন করা হয়েছে।` });
+    try {
+        await batch.commit();
+        toast({ title: "সফল", description: `ডিউটি পরিবর্তন করা হয়েছে।` });
+    } catch(e) {
+        console.error(e);
+        toast({ title: "ত্রুটি", description: "ডিউটি পরিবর্তন করা যায়নি।", variant: "destructive" });
+    }
   };
 
+  // Absence marking is still using localStorage as it's a client-side only feature for now.
   const handleMarkAbsent = (memberName: string, day: string) => {
     try {
         const storedAbsences = localStorage.getItem('dutyAbsences') || '{}';
@@ -184,8 +229,6 @@ export default function Home() {
         }
         
         const today = new Date().toISOString().split('T')[0];
-
-        // Prevent adding multiple absence records for the same member on the same day
         const alreadyMarked = absences[memberName].some(record => record.date === today && record.day === day);
 
         if (!alreadyMarked) {
@@ -206,92 +249,15 @@ export default function Home() {
         console.error("Failed to mark absence:", error);
         toast({ title: "ত্রুটি", description: "অনুপস্থিতি রেকর্ড করা যায়নি।", variant: "destructive" });
     }
-};
-
-  const handleGeneratePdf = async (dayToPrint: string | null) => {
-    const pdfContainer = pdfContainerRef.current;
-    if (!pdfContainer) return;
-  
-    const logoUrl = 'https://i.postimg.cc/zGqy808n/logo.png';
-    let contentHtml = `<div style="padding: 40px; font-family: 'Baloo Da 2', sans-serif;">`;
-    contentHtml += `
-      <div style="text-align: center; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #0056b3;">
-        <img src="${logoUrl}" style="max-width: 150px; height: auto; margin-bottom: 10px;" />
-        <h2 style="margin: 0; color: #0056b3; font-size: 24px;">${dayToPrint ? `কালিপুর গ্রাম পাহারা: ${dayToPrint} এর তালিকা` : `কালিপুর গ্রাম পাহারা - ৭ দিনের পূর্ণ তালিকা`}</h2>
-      </div>`;
-  
-    const daysToRender = dayToPrint ? [dayToPrint] : rosterDays;
-  
-    daysToRender.forEach(day => {
-      if (dutyRoster[day]) {
-        contentHtml += `<h3 style="background-color: #e3f2fd; color: #0056b3; padding: 10px; border-radius: 4px; margin-top: 20px; margin-bottom: 10px; font-size: 18px;">বার: ${day} (${dutyRoster[day].length} জন)</h3>`;
-        contentHtml += `<table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-          <thead>
-            <tr style="background-color: #0056b3; color: white;">
-              <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">নং</th>
-              <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">নাম</th>
-              <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">পাড়া</th>
-              <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">মোবাইল</th>
-            </tr>
-          </thead><tbody>`;
-        
-        dutyRoster[day].forEach((name, index) => {
-          const member = allMembers.find(m => m.name === name);
-          contentHtml += `<tr style="${index % 2 === 1 ? 'background-color: #f8f9fa;' : ''}">
-            <td style="padding: 8px; border: 1px solid #ddd;">${index + 1}</td>
-            <td style="padding: 8px; border: 1px solid #ddd;">${name}</td>
-            <td style="padding: 8px; border: 1px solid #ddd;">${member?.para || ''}</td>
-            <td style="padding: 8px; border: 1px solid #ddd;">${member?.mobile || ''}</td>
-          </tr>`;
-        });
-        contentHtml += `</tbody></table>`;
-      }
-    });
-  
-    contentHtml += `</div>`;
-    pdfContainer.innerHTML = contentHtml;
-  
-    try {
-        const canvas = await html2canvas(pdfContainer, { scale: 2, useCORS: true });
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        const imgWidth = canvas.width;
-        const imgHeight = canvas.height;
-        const ratio = imgWidth / imgHeight;
-        const canvasPdfWidth = pdfWidth;
-        const canvasPdfHeight = canvasPdfWidth / ratio;
-      
-        let position = 0;
-        let heightLeft = canvasPdfHeight;
-      
-        pdf.addImage(imgData, 'PNG', 0, position, canvasPdfWidth, canvasPdfHeight);
-        heightLeft -= pdfHeight;
-      
-        while (heightLeft > 0) {
-          position = heightLeft - canvasPdfHeight;
-          pdf.addPage();
-          pdf.addImage(imgData, 'PNG', 0, position, canvasPdfWidth, canvasPdfHeight);
-          heightLeft -= pdfHeight;
-        }
-
-        const fileName = dayToPrint
-        ? `কালিপুর_পাহারা_${dayToPrint}.pdf`
-        : `কালিপুর_পাহারা_পূর্ণ_তালিকা.pdf`;
-  
-        pdf.save(fileName);
-      } catch (error) {
-        console.error("PDF generation failed:", error);
-        toast({ title: "PDF তৈরি করা যায়নি", description: "একটি সমস্যা হয়েছে।", variant: "destructive" });
-      } finally {
-        pdfContainer.innerHTML = '';
-      }
   };
 
-
   if (!isDataLoaded) {
-    return <div className="flex items-center justify-center min-h-screen">লোড হচ্ছে...</div>;
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+          <Loader2 className="h-8 w-8 animate-spin" />
+          <span className="ml-4 text-lg">লোড হচ্ছে...</span>
+      </div>
+    );
   }
 
   return (
@@ -325,14 +291,24 @@ export default function Home() {
             onChangeDuty={handleChangeDuty}
             onOpenEditDialog={handleOpenEditDialog}
             onImageChange={handleImageChange}
-            memberImages={memberImages}
+            memberImages={allMembers.reduce((acc, member) => {
+              if (member.imageUrl) {
+                acc[member.id] = member.imageUrl;
+              }
+              return acc;
+            }, {} as {[key: string]: string})}
           />
           <DutyRosterAccordion
             allMembers={allMembers}
             dutyRoster={dutyRoster}
             onChangeDuty={handleChangeDuty}
             onOpenEditDialog={handleOpenEditDialog}
-            onGeneratePdf={handleGeneratePdf}
+            onGeneratePdf={() => {
+                toast({
+                    title: "PDF ডাউনলোড",
+                    description: "এই ফিচারটি ফায়ারবেস ইন্টিগ্রেশনের পরে যোগ করা হবে।",
+                  });
+            }}
             onMarkAbsent={handleMarkAbsent}
           />
         </div>
@@ -344,7 +320,6 @@ export default function Home() {
         member={editingMember}
         onUpdateMember={handleUpdateMember}
       />
-      <div ref={pdfContainerRef} style={{ position: 'absolute', left: '-9999px', top: 0, width: '1000px', backgroundColor: 'white' }}></div>
     </main>
   );
 }

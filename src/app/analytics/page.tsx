@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, BarChart2, Trash2 } from 'lucide-react';
+import { ArrowLeft, BarChart2, Trash2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -62,7 +62,8 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
-        <p>রিপোর্ট লোড হচ্ছে...</p>
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <p className='ml-4 text-lg'>রিপোর্ট লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -88,6 +89,7 @@ export default function AnalyticsPage() {
           {sortedMembers.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-lg text-gray-500">এখনো পর্যন্ত কোনো অনুপস্থিতির রেকর্ড নেই।</p>
+              <p className="text-sm text-gray-400 mt-2">(এই ডেটা আপনার ডিভাইস থেকে আসে, ফায়ারবেস থেকে নয়)</p>
             </div>
           ) : (
             <>
@@ -102,7 +104,7 @@ export default function AnalyticsPage() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
                     <AlertDialogDescription>
-                    এই কাজটি ফিরিয়ে আনা যাবে না। এটি সার্ভার থেকে সমস্ত অনুপস্থিতির রেকর্ড স্থায়ীভাবে মুছে ফেলবে।
+                    এই কাজটি ফিরিয়ে আনা যাবে না। এটি আপনার ডিভাইস থেকে সমস্ত অনুপস্থিতির রেকর্ড স্থায়ীভাবে মুছে ফেলবে।
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

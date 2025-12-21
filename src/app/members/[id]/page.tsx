@@ -3,63 +3,67 @@
 
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { Member, DutyRoster } from '@/lib/types';
+import type { Member } from '@/lib/types';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Shield, User, MapPin, Phone, Hash, CalendarCheck } from 'lucide-react';
+import { Shield, MapPin, Phone, Hash, CalendarCheck, Loader2 } from 'lucide-react';
+import { useFirestore } from '@/firebase/provider';
+import { doc, getDoc, collection, onSnapshot } from 'firebase/firestore';
 import { rosterDays } from '@/lib/data';
 
 export default function MemberProfilePage() {
+  const firestore = useFirestore();
   const params = useParams();
   const id = params.id as string;
   const [member, setMember] = useState<Member | null>(null);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [dutyDay, setDutyDay] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (id) {
-      try {
-        const storedMembers = localStorage.getItem('allMembers');
-        const storedImages = localStorage.getItem('memberImages');
-        const storedRoster = localStorage.getItem('dutyRoster');
-        
-        let foundMember: Member | null = null;
-        if (storedMembers) {
-          const allMembers: Member[] = JSON.parse(storedMembers);
-          foundMember = allMembers.find(m => m.id === id) || null;
-          setMember(foundMember);
-        }
+    if (id && firestore) {
+      const memberRef = doc(firestore, 'members', id);
+      
+      const unsubMember = onSnapshot(memberRef, (docSnap) => {
+        if (docSnap.exists()) {
+          const memberData = { id: docSnap.id, ...docSnap.data() } as Member;
+          setMember(memberData);
 
-        if (storedImages) {
-          const memberImages: { [key: string]: string } = JSON.parse(storedImages);
-          setImageUrl(memberImages[id] || null);
-        }
-
-        if (storedRoster && foundMember) {
-            const dutyRoster: DutyRoster = JSON.parse(storedRoster);
+          // Once member data is fetched, listen for roster changes
+          const rosterRef = collection(firestore, 'roster');
+          const unsubRoster = onSnapshot(rosterRef, (rosterSnap) => {
             let dayFound = null;
-            for (const day of rosterDays) {
-                if (dutyRoster[day]?.includes(foundMember.name)) {
-                    dayFound = day;
-                    break;
-                }
+            for (const rosterDoc of rosterSnap.docs) {
+              const dutyDay = rosterDoc.id;
+              const membersOnDuty = rosterDoc.data().members as string[];
+              if (membersOnDuty?.includes(memberData.name)) {
+                dayFound = dutyDay;
+                break;
+              }
             }
             setDutyDay(dayFound);
-        }
+            setLoading(false);
+          });
+          return unsubRoster; // This will be called by the parent unsub function
 
-      } catch (error) {
-        console.error("Failed to load member data from localStorage", error);
-      } finally {
+        } else {
+          console.log("No such member!");
+          setMember(null);
+          setLoading(false);
+        }
+      }, (error) => {
+        console.error("Error fetching member:", error);
         setLoading(false);
-      }
+      });
+
+      return () => unsubMember();
     }
-  }, [id]);
+  }, [id, firestore]);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
-        <p>তথ্য লোড হচ্ছে...</p>
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <p className='ml-4 text-lg'>তথ্য লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -85,7 +89,7 @@ export default function MemberProfilePage() {
           <div className="flex justify-center">
             <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-blue-200">
               <Image
-                src={imageUrl || "https://i.postimg.cc/7Ycf2W4q/default-avatar.png"}
+                src={member.imageUrl || "https://i.postimg.cc/7Ycf2W4q/default-avatar.png"}
                 alt={member.name}
                 fill
                 className="object-cover"

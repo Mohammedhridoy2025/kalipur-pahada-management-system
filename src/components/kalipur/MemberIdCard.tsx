@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRef, useState, useEffect } from "react";
@@ -228,7 +229,7 @@ export function MemberIdCard({
                 </ul>
               </div>
               <div className="w-12 h-12 p-0.5 bg-white border border-gray-300 rounded-md self-end flex-shrink-0">
-                <Image src={qrCodeUrl} alt="QR Code" width={44} height={44} className="w-full h-full" unoptimized />
+                {memberProfileUrl && <Image src={qrCodeUrl} alt="QR Code" width={44} height={44} className="w-full h-full" unoptimized />}
               </div>
           </div>
         </div>
