@@ -343,9 +343,9 @@ export default function Home() {
             const message = `
 *🚨 অনুপস্থিতির সতর্কতা 🚨*
 -----------------------------------
-*সদস্য:* ${memberName}
-*তারিখ:* ${date}
-*ডিউটির দিন:* ${day}
+👤 *সদস্য:* ${memberName}
+🗓️ *তারিখ:* ${date}
+☀️ *ডিউটির দিন:* ${day}
 -----------------------------------
 উপরোক্ত সদস্য আজকের পাহারায় অনুপস্থিত।
 `;
@@ -400,12 +400,21 @@ export default function Home() {
   
       const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
       
-      let message = `*📋 আজকের (${todayBengali}) পাহারা তালিকা 📋*\n\n*তারিখ:* ${date}\n\n`;
+      let message = `*🗓️ আজকের (${todayBengali}) পাহারা তালিকা 🗓️*\n\n`;
+      message += `*তারিখ:* ${date}\n`;
+      message += `-----------------------------------\n\n`;
+      
       sortedMembers.forEach((member, index) => {
         const isLeader = leaders.includes(member);
-        message += `*${index + 1}.* ${member}${isLeader ? ' (👑 লিডার)' : ''}\n`;
+        if (isLeader) {
+            message += `*${index + 1}.* *${member}* (👑 লিডার)\n`;
+        } else {
+            message += `${index + 1}. ${member}\n`;
+        }
       });
-      message += `\n*সকলকে সময়মতো উপস্থিত থাকার জন্য অনুরোধ করা হচ্ছে।*`;
+      
+      message += `\n-----------------------------------\n`;
+      message += `*सभीকে সময়মতো উপস্থিত থাকার জন্য অনুরোধ করা হচ্ছে।*`;
   
       startSending(async () => {
         try {
@@ -505,6 +514,8 @@ export default function Home() {
     </main>
   );
 }
+
+    
 
     
 
