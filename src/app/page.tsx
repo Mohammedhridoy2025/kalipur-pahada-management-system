@@ -11,7 +11,7 @@ import { DutyRosterTab } from "@/components/kalipur/DutyRosterTab";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Upload } from "lucide-react";
+import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users } from "lucide-react";
 import { useFirestore } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
@@ -25,8 +25,6 @@ export default function Home() {
   
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
-
-  const [isUploading, setIsUploading] = useState(false);
 
   const { toast } = useToast();
 
@@ -122,64 +120,6 @@ export default function Home() {
       unsubRoster();
     };
   }, [firestore, toast, isDataLoaded]);
-
-  const handleUploadTodaysRoster = async () => {
-    const today = rosterDays[new Date().getDay()];
-    const tableId = `roster-table-${today.replace(/\s+/g, '-')}`;
-    
-    // Temporarily render the accordion content to get the element
-    const hiddenContainer = document.createElement('div');
-    hiddenContainer.style.position = 'absolute';
-    hiddenContainer.style.left = '-9999px';
-    document.body.appendChild(hiddenContainer);
-
-    const rosterContent = document.getElementById(tableId);
-    if (!rosterContent) {
-        toast({ title: "ত্রুটি", description: "আজকের ডিউটি তালিকা খুঁজে পাওয়া যায়নি।", variant: "destructive" });
-        return;
-    }
-    
-    setIsUploading(true);
-
-    try {
-        const titleElement = document.createElement('h3');
-        titleElement.className = 'text-xl font-bold text-center mb-4 text-blue-900 bg-white pt-4';
-        titleElement.innerText = `${today} - পাহারা তালিকা`;
-        rosterContent.prepend(titleElement);
-        
-        const canvas = await html2canvas(rosterContent, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#ffffff',
-        });
-        
-        rosterContent.removeChild(titleElement);
-        
-        const imageDataUrl = canvas.toDataURL("image/png");
-        
-        const response = await fetch('/api/upload-roster', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ image: imageDataUrl, caption: `${today} তারিখের ডিউটি তালিকা` }),
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-            toast({ title: "সফল", description: `আজকের তালিকা সফলভাবে গ্রুপে আপলোড করা হয়েছে।` });
-        } else {
-            throw new Error(result.error || 'আপলোড ব্যর্থ হয়েছে');
-        }
-
-    } catch (error: any) {
-        console.error("Error uploading roster:", error);
-        toast({ title: "ত্রুটি", description: error.message || "গ্রুপে ছবি আপলোড করা যায়নি।", variant: "destructive" });
-    } finally {
-        setIsUploading(false);
-    }
-  };
 
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
     if (!firestore) return;
@@ -420,14 +360,6 @@ export default function Home() {
                       অনুপস্থিতির রিপোর্ট
                   </Button>
               </Link>
-              <Button onClick={handleUploadTodaysRoster} disabled={isUploading}>
-                  {isUploading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                      <Upload className="mr-2 h-4 w-4" />
-                  )}
-                  আজকের তালিকা গ্রুপে পাঠান
-              </Button>
           </div>
         </header>
 
@@ -479,3 +411,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
