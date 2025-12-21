@@ -340,7 +340,15 @@ export default function Home() {
 
             // Send Telegram notification
             const date = today.toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            const message = `🚨 **অনুপস্থিতির সতর্কতা** 🚨\n\nসদস্য: **${memberName}**\nতারিখ: **${date}**\nডিউটির দিন: **${day}**\n\nউপরোক্ত সদস্য আজকের পাহারায় অনুপস্থিত।`;
+            const message = `
+*🚨 অনুপস্থিতির সতর্কতা 🚨*
+-----------------------------------
+*সদস্য:* ${memberName}
+*তারিখ:* ${date}
+*ডিউটির দিন:* ${day}
+-----------------------------------
+উপরোক্ত সদস্য আজকের পাহারায় অনুপস্থিত।
+`;
             
             startSending(async () => {
                 try {
@@ -392,12 +400,12 @@ export default function Home() {
   
       const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
       
-      let message = `📋 **আজকের পাহারা তালিকা** 📋\n\n**${date}**\n\n`;
+      let message = `*📋 আজকের (${todayBengali}) পাহারা তালিকা 📋*\n\n*তারিখ:* ${date}\n\n`;
       sortedMembers.forEach((member, index) => {
         const isLeader = leaders.includes(member);
-        message += `${index + 1}. ${member}${isLeader ? ' (লিডার)' : ''}\n`;
+        message += `*${index + 1}.* ${member}${isLeader ? ' (👑 লিডার)' : ''}\n`;
       });
-      message += `\nসকলকে সময়মতো উপস্থিত থাকার জন্য অনুরোধ করা হচ্ছে।`;
+      message += `\n*সকলকে সময়মতো উপস্থিত থাকার জন্য অনুরোধ করা হচ্ছে।*`;
   
       startSending(async () => {
         try {
@@ -497,5 +505,7 @@ export default function Home() {
     </main>
   );
 }
+
+    
 
     
