@@ -1,6 +1,6 @@
 
 "use client";
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Member, DutyRoster, DutyDay } from "@/lib/types";
@@ -15,13 +15,14 @@ import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send } from "lu
 import { useFirestore } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
+import html2canvas from "html2canvas";
 
-async function sendTelegramMessage(message: string) {
+async function sendTelegramMessage({ message, photo, caption }: { message?: string, photo?: string, caption?: string }) {
     try {
         const response = await fetch('/api/send-telegram-message', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message }),
+            body: JSON.stringify({ message, photo, caption }),
         });
         const result = await response.json();
         if (!response.ok) {
@@ -45,6 +46,7 @@ export default function Home() {
 
   const { toast } = useToast();
   const [isSending, startSending] = useTransition();
+  const rosterTabRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!firestore) return;
@@ -352,7 +354,7 @@ export default function Home() {
             
             startSending(async () => {
                 try {
-                    await sendTelegramMessage(message);
+                    await sendTelegramMessage({ message });
                     toast({
                         title: "সফল",
                         description: "অনুপস্থিতির নোটিফিকেশন টেলিগ্রামে পাঠানো হয়েছে।"
@@ -379,56 +381,58 @@ export default function Home() {
     }
   };
   
-    const handleSendTodaysRoster = () => {
-      const todayIndex = new Date().getDay();
-      const todayBengali = rosterDays[todayIndex];
-      const dutyDay = dutyRoster[todayBengali];
-  
-      if (!dutyDay || dutyDay.members.length === 0) {
+  const handleSendTodaysRoster = useCallback(async () => {
+    const todayIndex = new Date().getDay();
+    const todayBengali = rosterDays[todayIndex];
+    const dutyDay = dutyRoster[todayBengali];
+
+    if (!dutyDay || dutyDay.members.length === 0) {
         toast({ title: "তালিকা খালি", description: `আজ (${todayBengali}) কোনো ডিউটি নেই।`, variant: "destructive" });
         return;
-      }
-  
-      const leaders = dutyDay.leaders || [];
-      const sortedMembers = [...dutyDay.members].sort((a, b) => {
-        const isALeader = leaders.includes(a);
-        const isBLeader = leaders.includes(b);
-        if (isALeader && !isBLeader) return -1;
-        if (!isALeader && isBLeader) return 1;
-        return a.localeCompare(b, 'bn');
-      });
-  
-      const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-      
-      let message = `*🗓️ আজকের (${todayBengali}) পাহারা তালিকা 🗓️*\n\n`;
-      message += `*তারিখ:* ${date}\n`;
-      message += `-----------------------------------\n\n`;
-      
-      sortedMembers.forEach((member, index) => {
-        const isLeader = leaders.includes(member);
-        if (isLeader) {
-            message += `*${index + 1}.* *${member}* (👑 লিডার)\n`;
-        } else {
-            message += `${index + 1}. ${member}\n`;
-        }
-      });
-      
-      message += `\n-----------------------------------\n`;
-      message += `*सभीকে সময়মতো উপস্থিত থাকার জন্য অনুরোধ করা হচ্ছে।*`;
-  
-      startSending(async () => {
+    }
+
+    // Find the specific table element for today's roster
+    const tableId = `roster-table-${todayBengali.replace(/\s+/g, '-')}`;
+    const tableElement = document.getElementById(tableId);
+
+    if (!tableElement) {
+        toast({ title: "ত্রুটি", description: "আজকের ডিউটি টেবিল খুঁজে পাওয়া যায়নি।", variant: "destructive" });
+        return;
+    }
+
+    startSending(async () => {
         try {
-          await sendTelegramMessage(message);
-          toast({ title: "সফল", description: "আজকের ডিউটি তালিকা টেলিগ্রাম গ্রুপে পাঠানো হয়েছে।" });
+            // Add a title temporarily for capturing
+            const titleElement = document.createElement('h3');
+            titleElement.className = 'text-xl font-bold text-center mb-4 text-blue-900 bg-white pt-4';
+            titleElement.innerText = `${todayBengali} - পাহারা তালিকা`;
+            tableElement.prepend(titleElement);
+            
+            const canvas = await html2canvas(tableElement, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+            });
+            const photoDataUrl = canvas.toDataURL("image/png");
+
+            // Clean up the added title
+            tableElement.removeChild(titleElement);
+
+            const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const caption = `*🗓️ আজকের (${todayBengali}) পাহারা তালিকা 🗓️*\n\n*তারিখ:* ${date}\n\n*সবাইকে সময়মতো উপস্থিত থাকার জন্য অনুরোধ করা হচ্ছে।*`;
+
+            await sendTelegramMessage({ photo: photoDataUrl, caption: caption });
+            toast({ title: "সফল", description: "আজকের ডিউটি তালিকা টেলিগ্রাম গ্রুপে পাঠানো হয়েছে।" });
         } catch (error: any) {
-          toast({
-            title: "টেলিগ্রাম ত্রুটি",
-            description: error.message || "বার্তা পাঠানো যায়নি। .env ফাইল চেক করুন।",
-            variant: "destructive"
-          });
+            toast({
+                title: "টেলিগ্রাম ত্রুটি",
+                description: error.message || "ছবি পাঠানো যায়নি। .env ফাইল চেক করুন।",
+                variant: "destructive"
+            });
         }
-      });
-    };
+    });
+}, [dutyRoster, toast]);
+
 
   if (!isDataLoaded) {
     return (
@@ -476,14 +480,16 @@ export default function Home() {
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="roster" className="mt-6">
-                <DutyRosterTab
-                    allMembers={allMembers}
-                    dutyRoster={dutyRoster}
-                    onChangeDuty={handleChangeDuty}
-                    onOpenEditDialog={handleOpenEditDialog}
-                    onMarkAbsent={handleMarkAbsent}
-                    onSetLeader={handleSetLeader}
-                />
+                <div ref={rosterTabRef}>
+                    <DutyRosterTab
+                        allMembers={allMembers}
+                        dutyRoster={dutyRoster}
+                        onChangeDuty={handleChangeDuty}
+                        onOpenEditDialog={handleOpenEditDialog}
+                        onMarkAbsent={handleMarkAbsent}
+                        onSetLeader={handleSetLeader}
+                    />
+                </div>
             </TabsContent>
             <TabsContent value="members" className="mt-6">
                 <MembersManagementTab
