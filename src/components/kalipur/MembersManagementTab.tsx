@@ -33,7 +33,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Minus, Users, FilePenLine, Search, CaseSensitive, Trash2 } from "lucide-react";
+import { Plus, Minus, FilePenLine, Search, CaseSensitive, Trash2 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MemberIdCardDialog } from "@/components/kalipur/MemberIdCardDialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -57,11 +57,10 @@ const formSchema = z.object({
   assignDay: z.string().optional(),
 });
 
-type MembersListProps = {
+type MembersManagementTabProps = {
   allMembers: Member[];
   dutyRoster: DutyRoster;
   onAddMember: (data: z.infer<typeof formSchema>) => void;
-  onUpdateMember: (member: Member) => void;
   onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
   onOpenEditDialog: (memberId: string) => void;
   onImageChange: (memberId: string, imageUrl: string | null) => void;
@@ -69,7 +68,7 @@ type MembersListProps = {
   memberImages: { [key: string]: string };
 };
 
-export function MembersList({
+export function MembersManagementTab({
   allMembers,
   dutyRoster,
   onAddMember,
@@ -78,7 +77,7 @@ export function MembersList({
   onImageChange,
   onDeleteMember,
   memberImages,
-}: MembersListProps) {
+}: MembersManagementTabProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMemberForIdCard, setSelectedMemberForIdCard] = useState<Member | null>(null);
@@ -114,11 +113,10 @@ export function MembersList({
   
   return (
     <>
-    <Card className="flex-1 min-w-[300px] md:min-w-[450px] flex flex-col h-full max-h-[85vh]">
+    <Card className="flex-1 w-full flex flex-col h-full max-h-[85vh]">
       <CardHeader>
         <div className="flex justify-between items-center gap-4 flex-wrap">
            <CardTitle className="flex items-center gap-2 text-xl md:text-2xl">
-            <Users className="w-6 h-6"/>
             সকল সদস্য ({allMembers.length} জন)
            </CardTitle>
         </div>
@@ -176,12 +174,12 @@ export function MembersList({
         </Collapsible>
 
         <div className="border rounded-lg flex-1 relative">
-            <ScrollArea className="absolute inset-0">
+            <ScrollArea className="absolute inset-0 h-[50vh]">
                 <Table>
-                    <TableHeader>
+                    <TableHeader className="sticky top-0 bg-card z-10">
                         <TableRow>
                             <TableHead className="w-[50px]">নং</TableHead>
-                            <TableHead>নাম</TableHead>
+                            <TableHead>সদস্যের তথ্য</TableHead>
                             <TableHead>ডিউটি</TableHead>
                             <TableHead className="text-right">অ্যাকশন</TableHead>
                         </TableRow>
@@ -192,7 +190,7 @@ export function MembersList({
                                 const dutyDay = getMemberDutyDay(member.name);
                                 return (
                                     <TableRow key={member.id}>
-                                        <TableCell>{index + 1}</TableCell>
+                                        <TableCell className="font-mono">{index + 1}</TableCell>
                                         <TableCell>
                                             <div className="font-medium">{member.name}</div>
                                             <div className="text-sm text-muted-foreground">{member.para}</div>
@@ -206,18 +204,18 @@ export function MembersList({
                                             )}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <div className="flex flex-col items-end gap-2">
+                                            <div className="flex flex-col items-end gap-2 md:flex-row md:justify-end">
                                                 <div className="flex items-center gap-2">
                                                   <Button variant="outline" size="sm" onClick={() => setSelectedMemberForIdCard(member)}>
-                                                    <CaseSensitive className="mr-2 h-4 w-4"/> কার্ড
+                                                    <CaseSensitive className="md:mr-2 h-4 w-4"/> <span className="hidden md:inline">কার্ড</span>
                                                   </Button>
                                                   <Button variant="outline" size="sm" onClick={() => onOpenEditDialog(member.id)}>
-                                                      <FilePenLine className="mr-2 h-4 w-4"/> এডিট
+                                                      <FilePenLine className="md:mr-2 h-4 w-4"/> <span className="hidden md:inline">এডিট</span>
                                                   </Button>
                                                   <AlertDialog>
                                                     <AlertDialogTrigger asChild>
                                                       <Button variant="destructive" size="sm">
-                                                          <Trash2 className="mr-2 h-4 w-4"/> মুছুন
+                                                          <Trash2 className="md:mr-2 h-4 w-4"/> <span className="hidden md:inline">মুছুন</span>
                                                       </Button>
                                                     </AlertDialogTrigger>
                                                     <AlertDialogContent>
@@ -236,19 +234,17 @@ export function MembersList({
                                                     </AlertDialogContent>
                                                   </AlertDialog>
                                                 </div>
-                                                <div className="flex items-center gap-2">
-                                                    <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>
-                                                        <SelectTrigger className="h-8 text-xs w-[130px]">
-                                                            <SelectValue placeholder="ডিউটি পরিবর্তন"/>
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {rosterDays.filter(d => d !== dutyDay).map(day => (
-                                                                <SelectItem key={day} value={day}>{day}</SelectItem>
-                                                            ))}
-                                                            {dutyDay && <SelectItem value="remove">ডিউটি সরান</SelectItem>}
-                                                        </SelectContent>
-                                                    </Select>
-                                                </div>
+                                                <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>
+                                                    <SelectTrigger className="h-9 text-xs w-full md:w-[130px]">
+                                                        <SelectValue placeholder="ডিউটি পরিবর্তন"/>
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {rosterDays.filter(d => d !== dutyDay).map(day => (
+                                                            <SelectItem key={day} value={day}>{day}</SelectItem>
+                                                        ))}
+                                                        {dutyDay && <SelectItem value="remove">ডিউটি সরান</SelectItem>}
+                                                    </SelectContent>
+                                                </Select>
                                             </div>
                                         </TableCell>
                                     </TableRow>
