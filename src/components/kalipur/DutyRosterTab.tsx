@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Download, FilePenLine, Trash2, UserX, Crown } from "lucide-react";
+import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX } from "lucide-react";
 import React from 'react';
 
 type DutyRosterTabProps = {
@@ -41,19 +41,26 @@ type DutyRosterTabProps = {
   onSetLeader: (day: string, memberName: string) => void;
 };
 
-const LeaderBadge = () => (
-    <span style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: '0.125rem 0.625rem', // py-0.5 px-2.5
-        fontSize: '0.75rem', // text-xs
-        fontWeight: 600, // font-semibold
-        color: 'hsl(var(--destructive-foreground))',
-        backgroundColor: 'hsl(var(--destructive))',
-        borderRadius: '9999px', // rounded-full
-        border: '1px solid transparent',
-        whiteSpace: 'nowrap'
-    }}>
+const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: boolean}) => (
+    <span
+      onClick={onClick}
+      style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          padding: '2px 8px',
+          fontSize: '12px',
+          fontWeight: 600,
+          color: 'hsl(var(--destructive-foreground))',
+          backgroundColor: 'hsl(var(--destructive))',
+          borderRadius: '9999px',
+          whiteSpace: 'nowrap',
+          cursor: isButton ? 'pointer' : 'default',
+          userSelect: 'none',
+      }}
+      className={isButton ? 'hover:opacity-80 transition-opacity' : ''}
+      title={isButton ? "লিডার পদ থেকে সরান" : undefined}
+    >
+      {isButton && <ShieldX className="w-3 h-3 mr-1" />}
       লিডার
     </span>
 );
@@ -83,7 +90,6 @@ export function DutyRosterTab({
     }
 
     try {
-        // Temporarily add a title for the image
         const titleElement = document.createElement('h3');
         titleElement.className = 'text-xl font-bold text-center mb-4 text-blue-900 bg-white pt-4';
         titleElement.innerText = `${day} - পাহারা তালিকা`;
@@ -92,10 +98,10 @@ export function DutyRosterTab({
         const canvas = await html2canvas(tableElement, {
             scale: 2,
             useCORS: true,
-            backgroundColor: '#ffffff', // Explicitly set background to white
+            backgroundColor: '#ffffff',
         });
         
-        tableElement.removeChild(titleElement); // Clean up the title
+        tableElement.removeChild(titleElement);
 
         const link = document.createElement("a");
         link.href = canvas.toDataURL("image/png");
@@ -118,7 +124,6 @@ export function DutyRosterTab({
         return;
     }
     
-    // Show the element for capturing
     fullRosterEl.style.display = 'block';
 
     try {
@@ -140,7 +145,6 @@ export function DutyRosterTab({
         console.error("Error generating full roster image:", error);
         toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
     } finally {
-        // Hide the element again
         fullRosterEl.style.display = 'none';
     }
   }
@@ -160,13 +164,15 @@ export function DutyRosterTab({
       <CardContent>
         <Accordion type="single" collapsible className="w-full" defaultValue={rosterDays[new Date().getDay()]}>
           {rosterDays.map((day) => {
-            const dutyDay = dutyRoster[day] || { members: [], leader: undefined };
+            const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
             const membersOnDuty = dutyDay.members || [];
-            const leader = dutyDay.leader;
+            const leaders = dutyDay.leaders || [];
 
             const sortedMembers = [...membersOnDuty].sort((a, b) => {
-              if (a === leader) return -1;
-              if (b === leader) return 1;
+              const isALeader = leaders.includes(a);
+              const isBLeader = leaders.includes(b);
+              if (isALeader && !isBLeader) return -1;
+              if (!isALeader && isBLeader) return 1;
               return a.localeCompare(b, 'bn');
             });
             
@@ -212,7 +218,7 @@ export function DutyRosterTab({
                                       <TableCell className="font-medium">
                                         <div className="flex items-center gap-2">
                                           {memberName}
-                                          {memberName === leader && <LeaderBadge />}
+                                          {leaders.includes(memberName) && <LeaderBadge />}
                                         </div>
                                       </TableCell>
                                       <TableCell>{member?.para || "N/A"}</TableCell>
@@ -235,13 +241,16 @@ export function DutyRosterTab({
                             <p className="text-sm font-semibold mb-2 px-2">সদস্য ম্যানেজমেন্ট:</p>
                             {sortedMembers.map((memberName) => {
                                 const member = getMemberDetails(memberName);
-                                const isLeader = memberName === leader;
+                                const isLeader = leaders.includes(memberName);
                                 return (
                                 <div key={`${day}-${memberName}-actions`} className={`flex flex-wrap items-center justify-between p-2 rounded-md border-b last:border-b-0 ${isLeader ? 'bg-blue-50 border-blue-200' : ''}`}>
                                     <div className="font-medium flex items-center gap-2">
                                         {memberName}
                                         {isLeader && (
-                                          <Badge variant="destructive">লিডার</Badge>
+                                            <Badge variant="destructive" className="cursor-pointer" onClick={() => onSetLeader(day, memberName)} title="লিডার পদ থেকে সরান">
+                                                <ShieldX className="w-3 h-3 mr-1" />
+                                                লিডার
+                                            </Badge>
                                         )}
                                     </div>
                                     <div className="flex flex-wrap items-center justify-end gap-2 mt-2 md:mt-0">
@@ -290,15 +299,17 @@ export function DutyRosterTab({
             </div>
             <div className="space-y-6">
                 {rosterDays.map(day => {
-                     const dutyDay = dutyRoster[day] || { members: [], leader: undefined };
+                     const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
                      const membersOnDuty = dutyDay.members || [];
-                     const leader = dutyDay.leader;
+                     const leaders = dutyDay.leaders || [];
                      
                      if (membersOnDuty.length === 0) return null;
                      
                      const sortedMembers = [...membersOnDuty].sort((a, b) => {
-                       if (a === leader) return -1;
-                       if (b === leader) return 1;
+                       const isALeader = leaders.includes(a);
+                       const isBLeader = leaders.includes(b);
+                       if (isALeader && !isBLeader) return -1;
+                       if (!isALeader && isBLeader) return 1;
                        return a.localeCompare(b, 'bn');
                      });
                      
@@ -323,7 +334,7 @@ export function DutyRosterTab({
                                             <TableCell className="font-medium">
                                               <div className="flex items-center gap-2">
                                                 {memberName}
-                                                {memberName === leader && <LeaderBadge />}
+                                                {leaders.includes(memberName) && <LeaderBadge />}
                                               </div>
                                             </TableCell>
                                             <TableCell>{member?.para || "N/A"}</TableCell>

@@ -46,16 +46,11 @@ export default function Home() {
 
         const roster: DutyRoster = {};
         snapshot.docs.forEach(doc => {
-            // Ensure data format is correct, providing a default structure if it's legacy
             const data = doc.data();
-            if (Array.isArray(data.members)) {
-                roster[doc.id] = {
-                    members: data.members,
-                    leader: data.leader || undefined
-                };
-            } else { // Handle very old format if necessary
-                roster[doc.id] = { members: [], leader: undefined };
-            }
+            roster[doc.id] = {
+                members: data.members || [],
+                leaders: data.leaders || [] // Handle legacy single leader and initialize as array
+            };
         });
         setDutyRoster(roster);
         if(!isDataLoaded) {
@@ -104,6 +99,7 @@ export default function Home() {
             const rosterRef = doc(firestore, "roster", day);
             const dutyDay: DutyDay = {
                 members: initialRosterData[day] || [],
+                leaders: [],
             };
             batch.set(rosterRef, dutyDay);
         });
@@ -192,11 +188,11 @@ export default function Home() {
             const dutyDay = dutyRoster[day];
             if (dutyDay && dutyDay.members.includes(oldName)) {
                 const updatedMembers = dutyDay.members.map(name => name === oldName ? newName : name).sort((a, b) => a.localeCompare(b, 'bn'));
+                const updatedLeaders = (dutyDay.leaders || []).map(name => name === oldName ? newName : name);
+                
                 const rosterRef = doc(firestore, "roster", day);
-                const updatePayload: Partial<DutyDay> = { members: updatedMembers };
-                if (dutyDay.leader === oldName) {
-                    updatePayload.leader = newName;
-                }
+                const updatePayload: Partial<DutyDay> = { members: updatedMembers, leaders: updatedLeaders };
+                
                 batch.update(rosterRef, updatePayload);
             }
         });
@@ -224,8 +220,8 @@ export default function Home() {
             const updatedMembers = dutyDay.members.filter(name => name !== memberName);
             const rosterRef = doc(firestore, "roster", day);
             const updatePayload: Partial<DutyDay> = { members: updatedMembers };
-            if (dutyDay.leader === memberName) {
-                updatePayload.leader = undefined; // Or set to a new leader if logic requires
+            if (dutyDay.leaders && dutyDay.leaders.includes(memberName)) {
+                updatePayload.leaders = dutyDay.leaders.filter(name => name !== memberName);
             }
             batch.update(rosterRef, updatePayload);
         }
@@ -249,8 +245,8 @@ export default function Home() {
         const oldDutyDay = dutyRoster[oldDay];
         const oldMembers = oldDutyDay.members.filter(name => name !== memberName);
         const updatePayload: Partial<DutyDay> = { members: oldMembers };
-        if (oldDutyDay.leader === memberName) {
-            updatePayload.leader = undefined;
+        if (oldDutyDay.leaders && oldDutyDay.leaders.includes(memberName)) {
+            updatePayload.leaders = oldDutyDay.leaders.filter(leader => leader !== memberName);
         }
         batch.update(oldRosterRef, updatePayload);
     }
@@ -274,12 +270,32 @@ export default function Home() {
   const handleSetLeader = async (day: string, memberName: string) => {
     if (!firestore) return;
     const rosterRef = doc(firestore, "roster", day);
-    try {
-        await updateDoc(rosterRef, { leader: memberName });
-        toast({ title: "সফল", description: `${memberName} কে ${day} এর লিডার বানানো হয়েছে।` });
-    } catch (e) {
-        console.error(e);
-        toast({ title: "ত্রুটি", description: "লিডার আপডেট করা যায়নি।", variant: "destructive" });
+    const currentLeaders = dutyRoster[day]?.leaders || [];
+
+    if (currentLeaders.includes(memberName)) {
+        // Demote leader
+        const updatedLeaders = currentLeaders.filter(leader => leader !== memberName);
+        try {
+            await updateDoc(rosterRef, { leaders: updatedLeaders });
+            toast({ title: "সফল", description: `${memberName} কে লিডার পদ থেকে সরানো হয়েছে।` });
+        } catch (e) {
+            console.error(e);
+            toast({ title: "ত্রুটি", description: "লিডার আপডেট করা যায়নি।", variant: "destructive" });
+        }
+    } else {
+        // Promote to leader
+        if (currentLeaders.length >= 4) {
+            toast({ title: "সীমা পূর্ণ", description: `প্রতি দিনে সর্বোচ্চ ৪ জন লিডার থাকতে পারে।`, variant: "destructive" });
+            return;
+        }
+        const updatedLeaders = [...currentLeaders, memberName];
+        try {
+            await updateDoc(rosterRef, { leaders: updatedLeaders });
+            toast({ title: "সফল", description: `${memberName} কে ${day} এর লিডার বানানো হয়েছে।` });
+        } catch (e) {
+            console.error(e);
+            toast({ title: "ত্রুটি", description: "লিডার আপডেট করা যায়নি।", variant: "destructive" });
+        }
     }
   };
 

@@ -8,7 +8,7 @@ export type Member = {
 
 export type DutyDay = {
   members: string[];
-  leader?: string;
+  leaders?: string[]; // Changed from leader to leaders
 }
 
 export type DutyRoster = {
