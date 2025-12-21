@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { Member, DutyRoster } from "@/lib/types";
@@ -39,6 +40,24 @@ type DutyRosterTabProps = {
   onMarkAbsent: (memberName: string, day: string) => void;
   onSetLeader: (day: string, memberName: string) => void;
 };
+
+const LeaderBadge = () => (
+    <span style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        padding: '0.125rem 0.625rem', // py-0.5 px-2.5
+        fontSize: '0.75rem', // text-xs
+        fontWeight: 600, // font-semibold
+        color: 'hsl(var(--destructive-foreground))',
+        backgroundColor: 'hsl(var(--destructive))',
+        borderRadius: '9999px', // rounded-full
+        border: '1px solid transparent',
+        whiteSpace: 'nowrap'
+    }}>
+      লিডার
+    </span>
+);
+
 
 export function DutyRosterTab({
   allMembers,
@@ -193,9 +212,7 @@ export function DutyRosterTab({
                                       <TableCell className="font-medium">
                                         <div className="flex items-center gap-2">
                                           {memberName}
-                                          {memberName === leader && (
-                                            <Badge variant="destructive" className="whitespace-nowrap">লিডার</Badge>
-                                          )}
+                                          {memberName === leader && <LeaderBadge />}
                                         </div>
                                       </TableCell>
                                       <TableCell>{member?.para || "N/A"}</TableCell>
@@ -306,9 +323,7 @@ export function DutyRosterTab({
                                             <TableCell className="font-medium">
                                               <div className="flex items-center gap-2">
                                                 {memberName}
-                                                {memberName === leader && (
-                                                  <Badge variant="destructive" className="whitespace-nowrap">লিডার</Badge>
-                                                )}
+                                                {memberName === leader && <LeaderBadge />}
                                               </div>
                                             </TableCell>
                                             <TableCell>{member?.para || "N/A"}</TableCell>
