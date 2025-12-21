@@ -32,15 +32,6 @@ import { Badge } from "@/components/ui/badge";
 import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX } from "lucide-react";
 import React from 'react';
 
-type DutyRosterTabProps = {
-  allMembers: Member[];
-  dutyRoster: DutyRoster;
-  onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
-  onOpenEditDialog: (memberId: string) => void;
-  onMarkAbsent: (memberName: string, day: string) => void;
-  onSetLeader: (day: string, memberName: string) => void;
-};
-
 const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: boolean}) => (
     <span
       onClick={onClick}
@@ -91,10 +82,20 @@ export function DutyRosterTab({
     }
 
     try {
+        const headerContainer = document.createElement('div');
+        headerContainer.className = 'bg-white pt-4';
+
         const titleElement = document.createElement('h3');
-        titleElement.className = 'text-xl font-bold text-center mb-4 text-blue-900 bg-white pt-4';
+        titleElement.className = 'text-xl font-bold text-center text-blue-900';
         titleElement.innerText = `${day} - পাহারা তালিকা`;
-        tableElement.prepend(titleElement);
+        
+        const subtitleElement = document.createElement('p');
+        subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
+        subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
+
+        headerContainer.appendChild(titleElement);
+        headerContainer.appendChild(subtitleElement);
+        tableElement.prepend(headerContainer);
 
         const canvas = await html2canvas(tableElement, {
             scale: 2,
@@ -102,7 +103,7 @@ export function DutyRosterTab({
             backgroundColor: '#ffffff',
         });
         
-        tableElement.removeChild(titleElement);
+        tableElement.removeChild(headerContainer);
 
         const link = document.createElement("a");
         link.href = canvas.toDataURL("image/png");
@@ -297,6 +298,7 @@ export function DutyRosterTab({
             <div className="text-center mb-6">
                 <h2 className="text-2xl font-bold text-blue-900">কালিপুর গ্রাম পাহারা - সম্পূর্ণ ডিউটি তালিকা</h2>
                 <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <p className="text-sm text-gray-700 mt-1">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
             </div>
             <div className="space-y-6">
                 {rosterDays.map(day => {
