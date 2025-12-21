@@ -33,10 +33,21 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Minus, Users, FilePenLine, Search, CaseSensitive } from "lucide-react";
+import { Plus, Minus, Users, FilePenLine, Search, CaseSensitive, Trash2 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MemberIdCardDialog } from "@/components/kalipur/MemberIdCardDialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 
 const formSchema = z.object({
@@ -54,6 +65,7 @@ type MembersListProps = {
   onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
   onOpenEditDialog: (memberId: string) => void;
   onImageChange: (memberId: string, imageUrl: string | null) => void;
+  onDeleteMember: (memberId: string, memberName: string) => void;
   memberImages: { [key: string]: string };
 };
 
@@ -64,6 +76,7 @@ export function MembersList({
   onChangeDuty,
   onOpenEditDialog,
   onImageChange,
+  onDeleteMember,
   memberImages,
 }: MembersListProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -201,6 +214,27 @@ export function MembersList({
                                                   <Button variant="outline" size="sm" onClick={() => onOpenEditDialog(member.id)}>
                                                       <FilePenLine className="mr-2 h-4 w-4"/> এডিট
                                                   </Button>
+                                                  <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                      <Button variant="destructive" size="sm">
+                                                          <Trash2 className="mr-2 h-4 w-4"/> মুছুন
+                                                      </Button>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                      <AlertDialogHeader>
+                                                        <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                        এই কাজটি ফিরিয়ে আনা যাবে না। এটি স্থায়ীভাবে সদস্য "{member.name}" এবং তাদের সমস্ত ডেটা মুছে ফেলবে।
+                                                        </AlertDialogDescription>
+                                                      </AlertDialogHeader>
+                                                      <AlertDialogFooter>
+                                                        <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => onDeleteMember(member.id, member.name)}>
+                                                          হ্যাঁ, মুছুন
+                                                        </AlertDialogAction>
+                                                      </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                  </AlertDialog>
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>

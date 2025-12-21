@@ -32,7 +32,7 @@ export default function Home() {
     const rosterCollectionRef = collection(firestore, "roster");
   
     const unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
-      if (snapshot.empty) {
+      if (snapshot.empty && !isDataLoaded) {
         // Data is not initialized, so we'll do it now.
         initializeData();
         return;
@@ -89,7 +89,7 @@ export default function Home() {
         
         initialMembers.forEach(member => {
             const memberRef = doc(collection(firestore, "members"));
-            batch.set(memberRef, {name: member.name, para: member.para, mobile: member.mobile});
+            batch.set(memberRef, {name: member.name, para: member.para, mobile: member.mobile, imageUrl: ""});
         });
         
         rosterDays.forEach(day => {
@@ -137,7 +137,7 @@ export default function Home() {
     const batch = writeBatch(firestore);
 
     const newMemberRef = doc(collection(firestore, "members"));
-    batch.set(newMemberRef, { ...memberData, mobile: data.mobile || "" });
+    batch.set(newMemberRef, { ...memberData, mobile: data.mobile || "", imageUrl: "" });
 
     if (assignDay && assignDay !== "none") {
         const rosterRef = doc(firestore, "roster", assignDay);
@@ -191,6 +191,32 @@ export default function Home() {
     } catch(e) {
         console.error(e);
         toast({ title: "ত্রুটি", description: "সদস্যের তথ্য আপডেট করা যায়নি।", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteMember = async (memberId: string, memberName: string) => {
+    const batch = writeBatch(firestore);
+
+    // 1. Delete the member
+    const memberRef = doc(firestore, "members", memberId);
+    batch.delete(memberRef);
+
+    // 2. Remove the member from any roster they are in
+    rosterDays.forEach(day => {
+        const membersOnDay = dutyRoster[day] || [];
+        if (membersOnDay.includes(memberName)) {
+            const updatedMembers = membersOnDay.filter(name => name !== memberName);
+            const rosterRef = doc(firestore, "roster", day);
+            batch.update(rosterRef, { members: updatedMembers });
+        }
+    });
+    
+    try {
+        await batch.commit();
+        toast({ title: "সফল", description: `সদস্য "${memberName}" কে মুছে ফেলা হয়েছে।` });
+    } catch(e) {
+        console.error("Error deleting member: ", e);
+        toast({ title: "ত্রুটি", description: "সদস্যকে মোছা যায়নি।", variant: "destructive" });
     }
   };
 
@@ -291,6 +317,7 @@ export default function Home() {
             onChangeDuty={handleChangeDuty}
             onOpenEditDialog={handleOpenEditDialog}
             onImageChange={handleImageChange}
+            onDeleteMember={handleDeleteMember}
             memberImages={allMembers.reduce((acc, member) => {
               if (member.imageUrl) {
                 acc[member.id] = member.imageUrl;
@@ -306,7 +333,7 @@ export default function Home() {
             onGeneratePdf={() => {
                 toast({
                     title: "PDF ডাউনলোড",
-                    description: "এই ফিচারটি ফায়ারবেস ইন্টিগ্রেশনের পরে যোগ করা হবে।",
+                    description: "এই ফিচারটি এখন নিষ্ক্রিয় আছে।",
                   });
             }}
             onMarkAbsent={handleMarkAbsent}

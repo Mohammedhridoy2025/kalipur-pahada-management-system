@@ -2,7 +2,7 @@ export type Member = {
   id: string;
   name: string;
   para: string;
-  mobile: string;
+  mobile?: string;
   imageUrl?: string;
 };
 
