@@ -27,7 +27,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, FilePenLine, Trash2, UserX } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Download, FilePenLine, Trash2, UserX, Crown } from "lucide-react";
 import React from 'react';
 
 type DutyRosterTabProps = {
@@ -36,6 +37,7 @@ type DutyRosterTabProps = {
   onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
   onOpenEditDialog: (memberId: string) => void;
   onMarkAbsent: (memberName: string, day: string) => void;
+  onSetLeader: (day: string, memberName: string) => void;
 };
 
 export function DutyRosterTab({
@@ -44,6 +46,7 @@ export function DutyRosterTab({
   onChangeDuty,
   onOpenEditDialog,
   onMarkAbsent,
+  onSetLeader,
 }: DutyRosterTabProps) {
   const { toast } = useToast();
 
@@ -138,8 +141,15 @@ export function DutyRosterTab({
       <CardContent>
         <Accordion type="single" collapsible className="w-full" defaultValue={rosterDays[new Date().getDay()]}>
           {rosterDays.map((day) => {
-            const membersOnDuty = dutyRoster[day] || [];
-            const sortedMembers = membersOnDuty.slice().sort((a, b) => a.localeCompare(b, 'bn'));
+            const dutyDay = dutyRoster[day] || { members: [], leader: undefined };
+            const membersOnDuty = dutyDay.members || [];
+            const leader = dutyDay.leader;
+
+            const sortedMembers = [...membersOnDuty].sort((a, b) => {
+              if (a === leader) return -1;
+              if (b === leader) return 1;
+              return a.localeCompare(b, 'bn');
+            });
             
             return (
               <AccordionItem value={day} key={day}>
@@ -180,7 +190,12 @@ export function DutyRosterTab({
                                   return (
                                   <TableRow key={`${day}-${memberName}-printable`}>
                                       <TableCell className="font-mono">{index + 1}</TableCell>
-                                      <TableCell className="font-medium">{memberName}</TableCell>
+                                      <TableCell className="font-medium flex items-center gap-2">
+                                        {memberName}
+                                        {memberName === leader && (
+                                          <Badge variant="destructive" className="flex-shrink-0">লিডার</Badge>
+                                        )}
+                                      </TableCell>
                                       <TableCell>{member?.para || "N/A"}</TableCell>
                                       <TableCell>{member?.mobile || "-"}</TableCell>
                                   </TableRow>
@@ -201,29 +216,40 @@ export function DutyRosterTab({
                             <p className="text-sm font-semibold mb-2 px-2">সদস্য ম্যানেজমেন্ট:</p>
                             {sortedMembers.map((memberName) => {
                                 const member = getMemberDetails(memberName);
+                                const isLeader = memberName === leader;
                                 return (
-                                <div key={`${day}-${memberName}-actions`} className="flex flex-wrap items-center justify-between p-2 border-b last:border-b-0">
-                                    <p className="font-medium">{memberName}</p>
+                                <div key={`${day}-${memberName}-actions`} className={`flex flex-wrap items-center justify-between p-2 rounded-md border-b last:border-b-0 ${isLeader ? 'bg-blue-50 border-blue-200' : ''}`}>
+                                    <p className="font-medium flex items-center gap-2">
+                                        {memberName}
+                                        {isLeader && (
+                                          <Badge variant="destructive">লিডার</Badge>
+                                        )}
+                                    </p>
                                     <div className="flex flex-wrap items-center justify-end gap-2 mt-2 md:mt-0">
-                                    <Button variant="outline" size="sm" onClick={() => member && onOpenEditDialog(member.id)}>
-                                        <FilePenLine className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">এডিট</span>
-                                    </Button>
-                                    <Button variant="destructive" size="sm" onClick={() => onChangeDuty(memberName, day, "remove")}>
-                                        <Trash2 className="h-4 w-4 md:mr-2"/>  <span className="hidden md:inline">মুছুন</span>
-                                    </Button>
-                                    <Button variant="secondary" size="sm" onClick={() => onMarkAbsent(memberName, day)}>
-                                        <UserX className="h-4 w-4 md:mr-2" /> <span className="hidden md:inline">অনুপস্থিত</span>
-                                    </Button>
-                                    <Select onValueChange={(newDay) => {if(newDay) onChangeDuty(memberName, day, newDay)}}>
-                                        <SelectTrigger className="h-9 text-xs w-full md:w-[130px]">
-                                            <SelectValue placeholder="বার বদল করুন"/>
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {rosterDays.filter(d => d !== day).map(d => (
-                                                <SelectItem key={d} value={d}>{d}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                      {!isLeader && (
+                                        <Button variant="outline" size="sm" onClick={() => onSetLeader(day, memberName)}>
+                                            <Crown className="h-4 w-4 md:mr-2 text-amber-500"/> <span className="hidden md:inline">লিডার বানান</span>
+                                        </Button>
+                                      )}
+                                      <Button variant="outline" size="sm" onClick={() => member && onOpenEditDialog(member.id)}>
+                                          <FilePenLine className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">এডিট</span>
+                                      </Button>
+                                      <Button variant="destructive" size="sm" onClick={() => onChangeDuty(memberName, day, "remove")}>
+                                          <Trash2 className="h-4 w-4 md:mr-2"/>  <span className="hidden md:inline">মুছুন</span>
+                                      </Button>
+                                      <Button variant="secondary" size="sm" onClick={() => onMarkAbsent(memberName, day)}>
+                                          <UserX className="h-4 w-4 md:mr-2" /> <span className="hidden md:inline">অনুপস্থিত</span>
+                                      </Button>
+                                      <Select onValueChange={(newDay) => {if(newDay) onChangeDuty(memberName, day, newDay)}}>
+                                          <SelectTrigger className="h-9 text-xs w-full md:w-[130px]">
+                                              <SelectValue placeholder="বার বদল করুন"/>
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                              {rosterDays.filter(d => d !== day).map(d => (
+                                                  <SelectItem key={d} value={d}>{d}</SelectItem>
+                                              ))}
+                                          </SelectContent>
+                                      </Select>
                                     </div>
                                 </div>
                                 );
@@ -245,9 +271,18 @@ export function DutyRosterTab({
             </div>
             <div className="space-y-6">
                 {rosterDays.map(day => {
-                     const membersOnDuty = dutyRoster[day] || [];
-                     const sortedMembers = membersOnDuty.slice().sort((a, b) => a.localeCompare(b, 'bn'));
-                     if(sortedMembers.length === 0) return null;
+                     const dutyDay = dutyRoster[day] || { members: [], leader: undefined };
+                     const membersOnDuty = dutyDay.members || [];
+                     const leader = dutyDay.leader;
+                     
+                     if (membersOnDuty.length === 0) return null;
+                     
+                     const sortedMembers = [...membersOnDuty].sort((a, b) => {
+                       if (a === leader) return -1;
+                       if (b === leader) return 1;
+                       return a.localeCompare(b, 'bn');
+                     });
+                     
                      return (
                         <div key={`printable-${day}`}>
                             <h3 className="text-xl font-bold text-center mb-2 text-primary-dark bg-gray-200 rounded-md py-1">{day}</h3>
@@ -266,7 +301,12 @@ export function DutyRosterTab({
                                         return (
                                         <TableRow key={`${day}-${memberName}-full-printable`}>
                                             <TableCell className="font-mono">{index + 1}</TableCell>
-                                            <TableCell className="font-medium">{memberName}</TableCell>
+                                            <TableCell className="font-medium flex items-center gap-2">
+                                              {memberName}
+                                              {memberName === leader && (
+                                                <Badge variant="destructive" className="flex-shrink-0">লিডার</Badge>
+                                              )}
+                                            </TableCell>
                                             <TableCell>{member?.para || "N/A"}</TableCell>
                                             <TableCell>{member?.mobile || "-"}</TableCell>
                                         </TableRow>

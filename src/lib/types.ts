@@ -6,6 +6,11 @@ export type Member = {
   imageUrl?: string;
 };
 
+export type DutyDay = {
+  members: string[];
+  leader?: string;
+}
+
 export type DutyRoster = {
-  [day: string]: string[];
+  [day: string]: DutyDay;
 };

@@ -89,7 +89,7 @@ export function MembersManagementTab({
 
   const getMemberDutyDay = (memberName: string) => {
     for (const day of rosterDays) {
-      if (dutyRoster[day] && dutyRoster[day].includes(memberName)) {
+      if (dutyRoster[day] && dutyRoster[day].members.includes(memberName)) {
         return day;
       }
     }
