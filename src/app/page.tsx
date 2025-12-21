@@ -11,11 +11,28 @@ import { DutyRosterTab } from "@/components/kalipur/DutyRosterTab";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users } from "lucide-react";
+import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send } from "lucide-react";
 import { useFirestore } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
-import html2canvas from "html2canvas";
+
+async function sendTelegramMessage(message: string) {
+    try {
+        const response = await fetch('/api/send-telegram-message', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.error || 'Failed to send message');
+        }
+        return result;
+    } catch (error) {
+        console.error('Error sending Telegram message:', error);
+        throw error;
+    }
+}
 
 export default function Home() {
   const firestore = useFirestore();
@@ -27,6 +44,7 @@ export default function Home() {
   const [editingMember, setEditingMember] = useState<Member | null>(null);
 
   const { toast } = useToast();
+  const [isSending, startSending] = useTransition();
 
   useEffect(() => {
     if (!firestore) return;
@@ -308,16 +326,38 @@ export default function Home() {
             absences[memberName] = [];
         }
         
-        const today = new Date().toISOString().split('T')[0];
-        const alreadyMarked = absences[memberName].some(record => record.date === today && record.day === day);
+        const today = new Date();
+        const todayString = today.toISOString().split('T')[0];
+        const alreadyMarked = absences[memberName].some(record => record.date === todayString && record.day === day);
 
         if (!alreadyMarked) {
-            absences[memberName].push({ date: today, day });
+            absences[memberName].push({ date: todayString, day });
             localStorage.setItem('dutyAbsences', JSON.stringify(absences));
             toast({
                 title: "অনুপস্থিতি রেকর্ড করা হয়েছে",
                 description: `${memberName} কে ${day} এর জন্য অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`
             });
+
+            // Send Telegram notification
+            const date = today.toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const message = `🚨 **অনুপস্থিতির সতর্কতা** 🚨\n\nসদস্য: **${memberName}**\nতারিখ: **${date}**\nডিউটির দিন: **${day}**\n\nউপরোক্ত সদস্য আজকের পাহারায় অনুপস্থিত।`;
+            
+            startSending(async () => {
+                try {
+                    await sendTelegramMessage(message);
+                    toast({
+                        title: "সফল",
+                        description: "অনুপস্থিতির নোটিফিকেশন টেলিগ্রামে পাঠানো হয়েছে।"
+                    });
+                } catch (error: any) {
+                    toast({
+                        title: "টেলিগ্রাম ত্রুটি",
+                        description: error.message || "নোটিফিকেশন পাঠানো যায়নি। .env ফাইল চেক করুন।",
+                        variant: "destructive"
+                    });
+                }
+            });
+
         } else {
             toast({
                 title: "ইতিমধ্যে চিহ্নিত",
@@ -330,6 +370,48 @@ export default function Home() {
         toast({ title: "ত্রুটি", description: "অনুপস্থিতি রেকর্ড করা যায়নি।", variant: "destructive" });
     }
   };
+  
+    const handleSendTodaysRoster = () => {
+      const todayIndex = new Date().getDay();
+      const todayBengali = rosterDays[todayIndex];
+      const dutyDay = dutyRoster[todayBengali];
+  
+      if (!dutyDay || dutyDay.members.length === 0) {
+        toast({ title: "তালিকা খালি", description: `আজ (${todayBengali}) কোনো ডিউটি নেই।`, variant: "destructive" });
+        return;
+      }
+  
+      const leaders = dutyDay.leaders || [];
+      const sortedMembers = [...dutyDay.members].sort((a, b) => {
+        const isALeader = leaders.includes(a);
+        const isBLeader = leaders.includes(b);
+        if (isALeader && !isBLeader) return -1;
+        if (!isALeader && isBLeader) return 1;
+        return a.localeCompare(b, 'bn');
+      });
+  
+      const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      
+      let message = `📋 **আজকের পাহারা তালিকা** 📋\n\n**${date}**\n\n`;
+      sortedMembers.forEach((member, index) => {
+        const isLeader = leaders.includes(member);
+        message += `${index + 1}. ${member}${isLeader ? ' (লিডার)' : ''}\n`;
+      });
+      message += `\nসকলকে সময়মতো উপস্থিত থাকার জন্য অনুরোধ করা হচ্ছে।`;
+  
+      startSending(async () => {
+        try {
+          await sendTelegramMessage(message);
+          toast({ title: "সফল", description: "আজকের ডিউটি তালিকা টেলিগ্রাম গ্রুপে পাঠানো হয়েছে।" });
+        } catch (error: any) {
+          toast({
+            title: "টেলিগ্রাম ত্রুটি",
+            description: error.message || "বার্তা পাঠানো যায়নি। .env ফাইল চেক করুন।",
+            variant: "destructive"
+          });
+        }
+      });
+    };
 
   if (!isDataLoaded) {
     return (
@@ -360,6 +442,10 @@ export default function Home() {
                       অনুপস্থিতির রিপোর্ট
                   </Button>
               </Link>
+              <Button onClick={handleSendTodaysRoster} disabled={isSending}>
+                  {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                  আজকের তালিকা পাঠান
+              </Button>
           </div>
         </header>
 
