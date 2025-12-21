@@ -50,6 +50,7 @@ const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: bool
           padding: '2px 8px',
           fontSize: '12px',
           fontWeight: 600,
+          lineHeight: '1.5',
           color: 'hsl(var(--destructive-foreground))',
           backgroundColor: 'hsl(var(--destructive))',
           borderRadius: '9999px',
