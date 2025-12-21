@@ -15,7 +15,6 @@ import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users } from "lucide-r
 import { useFirestore } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
-import { runOptimizeRoster } from "@/app/actions";
 
 export default function Home() {
   const firestore = useFirestore();
@@ -26,10 +25,11 @@ export default function Home() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
 
-  const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
   useEffect(() => {
+    if (!firestore) return;
+
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
   
@@ -58,6 +58,8 @@ export default function Home() {
 
     const initializeData = async () => {
         console.log("Initializing Firestore data...");
+        if (!firestore) return;
+        
         const batch = writeBatch(firestore);
 
         const membersRef = collection(firestore, "members");
@@ -113,40 +115,9 @@ export default function Home() {
     };
   }, [firestore, toast, isDataLoaded]);
 
-  const handleOptimizeRoster = () => {
-    startTransition(async () => {
-      const result = await runOptimizeRoster(allMembers, dutyRoster);
-      if (result.success && result.data) {
-        const batch = writeBatch(firestore);
-        for (const day of rosterDays) {
-          const rosterRef = doc(firestore, "roster", day);
-          batch.set(rosterRef, { members: result.data[day] || [] });
-        }
-        try {
-          await batch.commit();
-          toast({
-            title: "সফল",
-            description: "ডিউটি তালিকা AI দ্বারা অপ্টিমাইজ করা হয়েছে।",
-          });
-        } catch (error) {
-          console.error("Error updating optimized roster:", error);
-          toast({
-            title: "ত্রুটি",
-            description: "অপ্টিমাইজ করা তালিকা সংরক্ষণ করা যায়নি।",
-            variant: "destructive",
-          });
-        }
-      } else {
-        toast({
-          title: "অপ্টিমাইজেশন ব্যর্থ হয়েছে",
-          description: result.error || "একটি অজানা ত্রুটি ঘটেছে।",
-          variant: "destructive",
-        });
-      }
-    });
-  };
   
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
+    if (!firestore) return;
     const memberRef = doc(firestore, "members", memberId);
     const batch = writeBatch(firestore);
     batch.update(memberRef, { imageUrl: imageUrl || "" });
@@ -160,6 +131,7 @@ export default function Home() {
   };
 
   const handleAddMember = async (data: { name: string; para: string; mobile?: string; assignDay?: string; }) => {
+    if (!firestore) return;
     if (allMembers.some(member => member.name === data.name)) {
         toast({ title: "সদস্য যোগ করা যায়নি", description: `"${data.name}" নামে একজন সদস্য ইতিমধ্যেই তালিকায় আছেন।`, variant: "destructive" });
         return;
@@ -196,6 +168,7 @@ export default function Home() {
   };
 
   const handleUpdateMember = async (updatedMemberData: Member) => {
+    if (!firestore) return;
     const memberToUpdate = allMembers.find(m => m.id === updatedMemberData.id);
     if (!memberToUpdate) return;
 
@@ -228,6 +201,7 @@ export default function Home() {
   };
 
   const handleDeleteMember = async (memberId: string, memberName: string) => {
+    if (!firestore) return;
     const batch = writeBatch(firestore);
 
     const memberRef = doc(firestore, "members", memberId);
@@ -252,6 +226,7 @@ export default function Home() {
   };
 
   const handleChangeDuty = async (memberName: string, oldDay: string | null, newDay: string) => {
+    if (!firestore) return;
     const batch = writeBatch(firestore);
 
     if (oldDay) {
@@ -336,14 +311,6 @@ export default function Home() {
                       অনুপস্থিতির রিপোর্ট
                   </Button>
               </Link>
-              <Button onClick={handleOptimizeRoster} disabled={isPending}>
-                {isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Image src="/genai-gem-icon.svg" alt="AI" width={16} height={16} className="mr-2" />
-                )}
-                AI দিয়ে রোস্টার অপ্টিমাইজ করুন
-              </Button>
           </div>
         </header>
 
