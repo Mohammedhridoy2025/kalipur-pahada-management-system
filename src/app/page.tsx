@@ -419,7 +419,7 @@ export default function Home() {
             tableElement.removeChild(titleElement);
 
             const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            const caption = `*🗓️ আজকের (${todayBengali}) পাহারা তালিকা 🗓️*\n\n*তারিখ:* ${date}\n\n*সবাইকে সময়মতো উপস্থিত থাকার জন্য অনুরোধ করা হচ্ছে।*`;
+            const caption = `*🗓️ আজকের (${todayBengali}) পাহারা তালিকা 🗓️*\n\n*তারিখ:* ${date}\n\n*রাত ১১ টা থেকে সাড়ে এগারোটার মধ্যে সবাই উপস্থিত থাকবেন*`;
 
             await sendTelegramMessage({ photo: photoDataUrl, caption: caption });
             toast({ title: "সফল", description: "আজকের ডিউটি তালিকা টেলিগ্রাম গ্রুপে পাঠানো হয়েছে।" });
@@ -526,3 +526,4 @@ export default function Home() {
     
 
     
+
