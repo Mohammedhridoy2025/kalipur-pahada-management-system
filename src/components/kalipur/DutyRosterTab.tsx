@@ -219,12 +219,12 @@ export function DutyRosterTab({
                                 const isLeader = memberName === leader;
                                 return (
                                 <div key={`${day}-${memberName}-actions`} className={`flex flex-wrap items-center justify-between p-2 rounded-md border-b last:border-b-0 ${isLeader ? 'bg-blue-50 border-blue-200' : ''}`}>
-                                    <p className="font-medium flex items-center gap-2">
+                                    <div className="font-medium flex items-center gap-2">
                                         {memberName}
                                         {isLeader && (
                                           <Badge variant="destructive">লিডার</Badge>
                                         )}
-                                    </p>
+                                    </div>
                                     <div className="flex flex-wrap items-center justify-end gap-2 mt-2 md:mt-0">
                                       {!isLeader && (
                                         <Button variant="outline" size="sm" onClick={() => onSetLeader(day, memberName)}>
