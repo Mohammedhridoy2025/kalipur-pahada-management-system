@@ -35,21 +35,8 @@ import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX, FileText } from "
 import Image from 'next/image';
 
 const LeaderBadge = () => (
-    <span
-      style={{
-          display: 'inline-block',
-          padding: '2px 8px',
-          fontSize: '12px',
-          fontWeight: 600,
-          lineHeight: '1',
-          color: '#ffffff',
-          backgroundColor: 'hsl(142.1 76.2% 36.3%)', // Green color
-          borderRadius: '9999px',
-          whiteSpace: 'nowrap',
-          verticalAlign: 'middle',
-      }}
-    >
-      লিডার
+    <span style={{ color: 'hsl(142.1, 76.2%, 28%)', fontWeight: 600 }}>
+        {' '}(লিডার)
     </span>
 );
 
@@ -98,11 +85,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                                     <TableCell className="border-r border-black text-center font-mono py-2 align-middle">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
                                     <TableCell className="border-r border-black text-center py-2 align-middle">
                                         <span>{memberName}</span>
-                                        {isLeader && (
-                                        <span className="ml-2">
-                                            <LeaderBadge />
-                                        </span>
-                                        )}
+                                        {isLeader && <LeaderBadge />}
                                     </TableCell>
                                     <TableCell className="border-r border-black text-center py-2 align-middle">{member?.para || "N/A"}</TableCell>
                                     <TableCell className="text-center py-2 align-middle">{member?.mobile || "-"}</TableCell>
@@ -296,15 +279,11 @@ export function DutyRosterTab({
                             sortedMembers.map((memberName, index) => {
                                 const member = getMemberDetails(memberName);
                                 return (
-                                <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-blue-50' : ''}>
+                                <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-green-50' : ''}>
                                     <TableCell className="font-mono">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
                                     <TableCell className="font-medium">
                                       <span>{memberName}</span>
-                                      {leaders.includes(memberName) && (
-                                        <span className="ml-2">
-                                          <LeaderBadge />
-                                        </span>
-                                      )}
+                                      {leaders.includes(memberName) && <LeaderBadge />}
                                     </TableCell>
                                     <TableCell>{member?.para || "N/A"}</TableCell>
                                     <TableCell>{member?.mobile || "-"}</TableCell>
@@ -327,7 +306,7 @@ export function DutyRosterTab({
                                 const member = getMemberDetails(memberName);
                                 const isLeader = leaders.includes(memberName);
                                 return (
-                                <div key={`${day}-${memberName}-actions`} className={`flex flex-wrap items-center justify-between p-2 rounded-md border-b last:border-b-0 ${isLeader ? 'bg-blue-50 border-blue-200' : ''}`}>
+                                <div key={`${day}-${memberName}-actions`} className={`flex flex-wrap items-center justify-between p-2 rounded-md border-b last:border-b-0 ${isLeader ? 'bg-green-50 border-green-200' : ''}`}>
                                     <div className="font-medium flex items-center gap-2">
                                         <span>{memberName}</span>
                                         {isLeader && (
@@ -417,5 +396,3 @@ export function DutyRosterTab({
     </Card>
   );
 }
-
-    
