@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import type { Member, DutyRoster } from "@/lib/types";
 import { rosterDays } from "@/lib/data";
 import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
 import { useToast } from "@/hooks/use-toast";
 import {
   Accordion,
@@ -29,14 +30,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX } from "lucide-react";
+import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX, FileText } from "lucide-react";
 
 // Custom LeaderBadge component for better style control
-const LeaderBadge = ({ onClick, isButton }: { onClick?: () => void; isButton?: boolean }) => (
+const LeaderBadge = ({ isButton }: { isButton?: boolean }) => (
     <span
-      onClick={onClick}
       style={{
-          display: 'inline-block',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
           padding: '2px 8px',
           fontSize: '12px',
           fontWeight: 600,
@@ -52,8 +54,8 @@ const LeaderBadge = ({ onClick, isButton }: { onClick?: () => void; isButton?: b
       className={isButton ? 'hover:opacity-80 transition-opacity' : ''}
       title={isButton ? "লিডার পদ থেকে সরান" : undefined}
     >
-      {isButton && <ShieldX className="w-3 h-3 inline-block mr-1" />}
-      লিডার
+      {isButton && <ShieldX className="w-3 h-3 inline-block" />}
+      <span className={isButton ? 'ml-1' : ''}>লিডার</span>
     </span>
 );
 
@@ -77,7 +79,7 @@ export function DutyRosterTab({
   onSetLeader,
 }: DutyRosterTabProps) {
   const { toast } = useToast();
-  // Set default to Sunday ("রবিবার") if today is Sunday (day 0), otherwise map correctly.
+  // Set default to today's day
   const today = new Date().getDay();
   const defaultDay = rosterDays[today];
   const [defaultAccordionValue, setDefaultAccordionValue] = useState(defaultDay);
@@ -157,38 +159,22 @@ export function DutyRosterTab({
             scale: 2,
             useCORS: true,
             backgroundColor: '#ffffff',
-             onclone: (document) => {
-                const clonedElement = document.getElementById('full-roster-printable');
-                if (clonedElement) {
-                    const header = clonedElement.querySelector('.printable-header');
-                    if(header) {
-                      const title = header.querySelector('h2');
-                      const subtitle1 = header.querySelector('p:nth-of-type(1)');
-                      const subtitle2 = header.querySelector('p:nth-of-type(2)');
-                      if(title) title.className = 'text-3xl font-bold text-blue-900';
-                      if(subtitle1) subtitle1.className = 'text-md text-muted-foreground';
-                      if(subtitle2) subtitle2.className = 'text-sm text-gray-700 mt-1';
-                    }
-                    const tables = clonedElement.querySelectorAll('.printable-day-section');
-                    tables.forEach(table => {
-                        const dayTitle = table.querySelector('h3');
-                        if(dayTitle) dayTitle.className = 'text-2xl font-bold text-center mb-2 text-primary-dark bg-gray-200 rounded-md py-1';
-                    })
-                }
-            }
         });
 
-        const link = document.createElement("a");
-        link.href = canvas.toDataURL("image/png");
-        link.download = `kalipur-full-duty-roster.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'px',
+            format: [canvas.width, canvas.height]
+        });
 
-        toast({ title: "সফল", description: `সম্পূর্ণ ডিউটি তালিকা ডাউনলোড হয়েছে।` });
+        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+        pdf.save('kalipur-full-duty-roster.pdf');
+
+        toast({ title: "সফল", description: `সম্পূর্ণ ডিউটি তালিকা PDF এ ডাউনলোড হয়েছে।` });
     } catch (error) {
-        console.error("Error generating full roster image:", error);
-        toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
+        console.error("Error generating PDF:", error);
+        toast({ title: "ত্রুটি", description: "PDF তৈরি করা যায়নি।", variant: "destructive" });
     } finally {
         fullRosterEl.style.display = 'none';
     }
@@ -202,7 +188,7 @@ export function DutyRosterTab({
                 ৭ দিনের পাহারা তালিকা
             </CardTitle>
             <Button onClick={handleDownloadFullList}>
-                <Download className="mr-2 h-4 w-4"/> পূর্ণ তালিকা (PNG)
+                <FileText className="mr-2 h-4 w-4"/> পূর্ণ তালিকা (PDF)
             </Button>
         </div>
       </CardHeader>
@@ -261,14 +247,10 @@ export function DutyRosterTab({
                                   <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-blue-50' : ''}>
                                       <TableCell className="font-mono">{index + 1}</TableCell>
                                       <TableCell className="font-medium">
-                                        <>
-                                          <span>{memberName}</span>
-                                          {leaders.includes(memberName) && (
-                                            <span className="ml-2">
-                                              <LeaderBadge />
-                                            </span>
-                                          )}
-                                        </>
+                                        <div className="flex items-center gap-2">
+                                          {memberName}
+                                          {leaders.includes(memberName) && <LeaderBadge />}
+                                        </div>
                                       </TableCell>
                                       <TableCell>{member?.para || "N/A"}</TableCell>
                                       <TableCell>{member?.mobile || "-"}</TableCell>
@@ -296,7 +278,9 @@ export function DutyRosterTab({
                                     <div className="font-medium flex items-center gap-2">
                                         {memberName}
                                         {isLeader && (
-                                            <LeaderBadge onClick={() => onSetLeader(day, memberName)} isButton={true} />
+                                            <span onClick={() => onSetLeader(day, memberName)} className="cursor-pointer">
+                                                <LeaderBadge isButton={true} />
+                                            </span>
                                         )}
                                     </div>
                                     <div className="flex flex-wrap items-center justify-end gap-2 mt-2 md:mt-0">
@@ -379,14 +363,10 @@ export function DutyRosterTab({
                                         <TableRow key={`${day}-${memberName}-full-printable`}>
                                             <TableCell className="font-mono">{index + 1}</TableCell>
                                             <TableCell className="font-medium">
-                                              <>
-                                                <span>{memberName}</span>
-                                                {leaders.includes(memberName) && (
-                                                  <span className="ml-2">
-                                                    <LeaderBadge />
-                                                  </span>
-                                                )}
-                                              </>
+                                              <div className="flex items-center gap-2">
+                                                {memberName}
+                                                {leaders.includes(memberName) && <LeaderBadge />}
+                                              </div>
                                             </TableCell>
                                             <TableCell>{member?.para || "N/A"}</TableCell>
                                             <TableCell>{member?.mobile || "-"}</TableCell>
@@ -418,3 +398,4 @@ export function DutyRosterTab({
     
 
     
+
