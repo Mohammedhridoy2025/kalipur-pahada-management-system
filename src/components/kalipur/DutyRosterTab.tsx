@@ -38,10 +38,10 @@ const LeaderBadge = () => (
     <span
       style={{
           display: 'inline-block',
-          padding: '0 8px',
+          padding: '2px 8px',
           fontSize: '12px',
           fontWeight: 600,
-          lineHeight: '1.5',
+          lineHeight: '1',
           color: '#ffffff',
           backgroundColor: 'hsl(142.1 76.2% 36.3%)', // Green color
           borderRadius: '9999px',
@@ -95,8 +95,8 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                             const isLeader = leaders.includes(memberName);
                             return (
                                 <TableRow key={memberName} className={`border-b border-black last:border-b-0 ${index % 2 === 0 ? 'bg-gray-100' : 'bg-white'}`}>
-                                    <TableCell className="border-r border-black text-center font-mono py-2">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
-                                    <TableCell className="border-r border-black text-center py-2">
+                                    <TableCell className="border-r border-black text-center font-mono py-2 align-middle">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
+                                    <TableCell className="border-r border-black text-center py-2 align-middle">
                                         <span>{memberName}</span>
                                         {isLeader && (
                                         <span className="ml-2">
@@ -104,8 +104,8 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                                         </span>
                                         )}
                                     </TableCell>
-                                    <TableCell className="border-r border-black text-center py-2">{member?.para || "N/A"}</TableCell>
-                                    <TableCell className="text-center py-2">{member?.mobile || "-"}</TableCell>
+                                    <TableCell className="border-r border-black text-center py-2 align-middle">{member?.para || "N/A"}</TableCell>
+                                    <TableCell className="text-center py-2 align-middle">{member?.mobile || "-"}</TableCell>
                                 </TableRow>
                             );
                         })}
