@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState, useEffect } from "react";
@@ -258,5 +257,3 @@ export function MemberIdCard({
     </div>
   );
 }
-
-    

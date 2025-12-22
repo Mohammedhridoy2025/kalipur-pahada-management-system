@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -35,8 +34,8 @@ import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX, FileText } from "
 import Image from 'next/image';
 
 const LeaderBadge = () => (
-  <span style={{ color: 'hsl(142.1, 76.2%, 40%)', fontWeight: 'bold', fontSize: '0.9em' }}>
-    {' '}(লিডার)
+  <span style={{ color: 'hsl(142.1, 76.2%, 40%)', fontWeight: 'bold', fontSize: '0.9em', verticalAlign: 'middle', marginLeft: '0.5rem' }}>
+    (লিডার)
   </span>
 );
 
@@ -66,7 +65,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                 <p className="text-md text-gray-700">কালিপুর হোমনা, কুমিল্লা</p>
                 <h3 className="text-xl font-bold text-black mt-4">{day}</h3>
             </header>
-            <div className="border border-black overflow-hidden">
+            <div className="border border-black overflow-hidden flex-grow">
                 <Table className="w-full">
                     <TableHeader>
                         <TableRow className='bg-blue-900 border-b border-black'>
@@ -189,7 +188,7 @@ export function DutyRosterTab({
                 });
                 const imgData = canvas.toDataURL('image/jpeg', 0.8);
                 const pdfWidth = pdf.internal.pageSize.getWidth();
-                const pdfHeight = pdf.internal.pageSize.getHeight();
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
                 
                 if (i > 0) {
                     pdf.addPage();
