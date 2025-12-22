@@ -94,7 +94,7 @@ export function DutyRosterTab({
     const clone = tableElement.cloneNode(true) as HTMLElement;
     clone.style.position = 'absolute';
     clone.style.left = '-9999px';
-    clone.style.top = '-9999px';
+    clone.style.top = '0px';
     clone.style.width = `${tableElement.offsetWidth}px`;
     clone.style.backgroundColor = 'white';
 
@@ -381,5 +381,4 @@ export function DutyRosterTab({
     </Card>
   );
 }
-
     
