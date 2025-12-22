@@ -76,7 +76,10 @@ export function DutyRosterTab({
   onSetLeader,
 }: DutyRosterTabProps) {
   const { toast } = useToast();
-  const [defaultAccordionValue, setDefaultAccordionValue] = useState(rosterDays[new Date().getDay()]);
+  // Set default to Sunday ("রবিবার") if today is Sunday (day 0), otherwise map correctly.
+  const today = new Date().getDay();
+  const defaultDay = rosterDays[today];
+  const [defaultAccordionValue, setDefaultAccordionValue] = useState(defaultDay);
 
 
   const getMemberDetails = (memberName: string) => {
@@ -84,55 +87,44 @@ export function DutyRosterTab({
   };
 
   const handleDownloadImage = async (day: string) => {
-    const tableId = `roster-table-${day.replace(/\s+/g, '-')}`;
-    const tableElement = document.getElementById(tableId);
+    // Open the accordion item for the selected day first
+    setDefaultAccordionValue(day);
 
-    if (!tableElement) {
-        toast({ title: "ত্রুটি", description: "টেবিল খুঁজে পাওয়া যায়নি।", variant: "destructive" });
-        return;
-    }
+    // Wait a moment for the DOM to update and the element to become visible
+    setTimeout(async () => {
+      const tableId = `roster-table-${day.replace(/\s+/g, '-')}`;
+      const tableElement = document.getElementById(tableId);
 
-    // Create a container for the clone
-    const cloneContainer = document.createElement('div');
-    cloneContainer.style.position = 'absolute';
-    cloneContainer.style.left = '-9999px';
-    cloneContainer.style.top = '0px';
-    cloneContainer.style.width = '600px'; // Force a width for rendering
-    cloneContainer.style.backgroundColor = 'white';
-    cloneContainer.style.padding = '1rem';
-
-
-    // Clone the table and add header/footer
-    const clone = tableElement.cloneNode(true) as HTMLElement;
-    
-    const headerContainer = document.createElement('div');
-    headerContainer.className = 'bg-white pt-4';
-
-    const titleElement = document.createElement('h3');
-    titleElement.className = 'text-xl font-bold text-center text-blue-900';
-    titleElement.innerText = `${day} - পাহারা তালিকা`;
-    
-    const subtitleElement = document.createElement('p');
-    subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
-    subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
-
-    headerContainer.appendChild(titleElement);
-    headerContainer.appendChild(subtitleElement);
-    
-    cloneContainer.appendChild(headerContainer);
-    cloneContainer.appendChild(clone);
-    
-    document.body.appendChild(cloneContainer);
-
-    try {
-        await new Promise(resolve => setTimeout(resolve, 100)); // Short delay to ensure DOM is updated
-
-        const canvas = await html2canvas(cloneContainer, {
+      if (!tableElement) {
+          toast({ title: "ত্রুটি", description: "টেবিল খুঁজে পাওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।", variant: "destructive" });
+          return;
+      }
+      
+      try {
+        const canvas = await html2canvas(tableElement, {
             scale: 2,
             useCORS: true,
             backgroundColor: '#ffffff',
-            logging: true,
-            allowTaint: true,
+            onclone: (document) => {
+                const clonedElement = document.getElementById(tableId);
+                if(clonedElement) {
+                    const headerContainer = document.createElement('div');
+                    headerContainer.className = 'bg-white pt-4';
+
+                    const titleElement = document.createElement('h3');
+                    titleElement.className = 'text-xl font-bold text-center text-blue-900';
+                    titleElement.innerText = `${day} - পাহারা তালিকা`;
+                    
+                    const subtitleElement = document.createElement('p');
+                    subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
+                    subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
+
+                    headerContainer.appendChild(titleElement);
+                    headerContainer.appendChild(subtitleElement);
+                    
+                    clonedElement.prepend(headerContainer);
+                }
+            }
         });
         
         const link = document.createElement("a");
@@ -146,9 +138,8 @@ export function DutyRosterTab({
     } catch (error) {
         console.error("Error generating image:", error);
         toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
-    } finally {
-        document.body.removeChild(cloneContainer);
     }
+    }, 100); // 100ms delay
   };
   
   const handleDownloadFullList = async () => {
