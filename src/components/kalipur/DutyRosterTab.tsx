@@ -21,6 +21,7 @@ import {
   TableHead,
   TableCell,
   TableCaption,
+  TableFooter,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,6 +53,13 @@ const LeaderBadge = () => (
       লিডার
     </span>
 );
+
+const emergencyContacts = [
+  { name: "কাউছার", mobile: "01874227906" },
+  { name: "সাইদ", mobile: "01831385524" },
+  { name: "সাব্বির", mobile: "01830450327" },
+  { name: "সাইফুদ্দিন", mobile: "01814296777" },
+];
 
 
 type DutyRosterTabProps = {
@@ -99,9 +107,12 @@ export function DutyRosterTab({
       
       try {
         const canvas = await html2canvas(tableElement, {
-            scale: 2,
+            scale: 2, // Higher scale for better resolution
             useCORS: true,
-            backgroundColor: '#ffffff',
+            width: tableElement.scrollWidth,
+            height: tableElement.scrollHeight,
+            windowWidth: tableElement.scrollWidth,
+            windowHeight: tableElement.scrollHeight,
         });
         
         const link = document.createElement("a");
@@ -135,14 +146,24 @@ export function DutyRosterTab({
             backgroundColor: '#ffffff',
         });
 
-        const imgData = canvas.toDataURL('image/png');
+        // A4 size in pixels at 96 DPI: 794 x 1123
+        const pdfWidth = canvas.width;
+        const pdfHeight = canvas.height;
+        
         const pdf = new jsPDF({
-            orientation: 'portrait',
+            orientation: pdfHeight > pdfWidth ? 'portrait' : 'landscape',
             unit: 'px',
-            format: [canvas.width, canvas.height]
+            format: 'a4'
         });
 
-        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+        const imgProps= pdf.getImageProperties(canvas);
+        const pdfPageWidth = pdf.internal.pageSize.getWidth();
+        const pdfPageHeight = pdf.internal.pageSize.getHeight();
+        const ratio = imgProps.width / imgProps.height;
+        const newWidth = pdfPageWidth;
+        const newHeight = newWidth / ratio;
+        
+        pdf.addImage(canvas, 'PNG', 0, 0, newWidth, newHeight);
         pdf.save('kalipur-full-duty-roster.pdf');
 
         toast({ title: "সফল", description: `সম্পূর্ণ ডিউটি তালিকা PDF এ ডাউনলোড হয়েছে।` });
@@ -205,9 +226,10 @@ export function DutyRosterTab({
                   <div className="border rounded-md bg-background/50">
                     <Table id={`roster-table-${day.replace(/\s+/g, '-')}`}>
                         <TableCaption className="caption-top p-0">
-                          <div className="bg-white pt-4">
+                          <div className="bg-white p-4">
+                              <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={60} height={60} className="mx-auto mb-2" unoptimized/>
                               <h3 className="text-2xl font-bold text-center text-blue-900">{`${day} - পাহারা তালিকা`}</h3>
-                              <p className="text-sm text-center text-gray-700 pb-4">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
+                              <p className="text-sm text-center text-gray-700 pb-2">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
                           </div>
                         </TableCaption>
                         <TableHeader>
@@ -248,6 +270,20 @@ export function DutyRosterTab({
                             </TableRow>
                             )}
                         </TableBody>
+                         <TableFooter>
+                            <TableRow>
+                              <TableCell colSpan={4} className="bg-white p-4">
+                                <div className="text-center">
+                                    <h4 className="font-bold text-md text-blue-900">জরুরি প্রয়োজনে যোগাযোগ</h4>
+                                    <div className="flex justify-center items-center gap-x-4 gap-y-1 mt-2 text-sm text-gray-800 flex-wrap">
+                                      {emergencyContacts.map(contact => (
+                                        <p key={contact.name} className="font-semibold whitespace-nowrap">{contact.name}: {contact.mobile}</p>
+                                      ))}
+                                    </div>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          </TableFooter>
                     </Table>
                     {sortedMembers.length > 0 && (
                         <div className="p-2 border-t">
@@ -388,6 +424,20 @@ export function DutyRosterTab({
                         )
                     })}
                 </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={4} className="p-4 border-t mt-6">
+                      <div className="text-center">
+                          <h4 className="font-bold text-lg text-blue-900">জরুরি প্রয়োজনে যোগাযোগ</h4>
+                          <div className="flex justify-center items-center gap-x-6 gap-y-2 mt-2 text-md text-gray-800 flex-wrap">
+                            {emergencyContacts.map(contact => (
+                              <p key={contact.name} className="font-semibold whitespace-nowrap">{contact.name}: {contact.mobile}</p>
+                            ))}
+                          </div>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                </TableFooter>
             </Table>
         </div>
 
