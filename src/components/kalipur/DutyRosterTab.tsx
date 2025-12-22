@@ -54,7 +54,7 @@ const LeaderBadge = ({ onClick, isButton }: { onClick?: () => void; isButton?: b
       className={isButton ? 'hover:opacity-80 transition-opacity' : ''}
       title={isButton ? "লিডার পদ থেকে সরান" : undefined}
     >
-      {isButton && <ShieldX className="w-3 h-3 mr-1" />}
+      {isButton && <ShieldX className="w-3 h-3" />}
       লিডার
     </span>
 );
@@ -404,6 +404,8 @@ export function DutyRosterTab({
     
 
 
+
+    
 
     
 
