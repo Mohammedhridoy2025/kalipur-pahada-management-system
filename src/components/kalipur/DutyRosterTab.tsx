@@ -43,7 +43,7 @@ const LeaderBadge = () => (
           fontSize: '12px',
           fontWeight: 600,
           lineHeight: '1',
-          color: 'hsl(var(--destructive-foreground))',
+          color: '#ffffff',
           backgroundColor: 'hsl(var(--destructive))',
           borderRadius: '9999px',
           whiteSpace: 'nowrap',
@@ -71,7 +71,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
     });
 
     return (
-        <div className="bg-white p-8 font-body flex flex-col" style={{ width: '210mm', height: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
+        <div className="bg-white p-8 font-body flex flex-col" style={{ width: '210mm', minHeight: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
             <div className="text-center">
                 <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={80} height={80} className="mx-auto" unoptimized/>
                 <p className="text-sm font-semibold mt-1">কালিপুর পাহারাদার</p>
@@ -96,10 +96,12 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                             <TableRow key={memberName} className='border-b border-black last:border-b-0'>
                                 <TableCell className="border-r border-black text-center font-mono">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
                                 <TableCell className="border-r border-black text-center">
-                                    <>
-                                        {memberName}
-                                        {leaders.includes(memberName) && <span className="ml-2"><LeaderBadge /></span>}
-                                    </>
+                                    <span>{memberName}</span>
+                                    {leaders.includes(memberName) && (
+                                      <span className="ml-2">
+                                        <LeaderBadge />
+                                      </span>
+                                    )}
                                 </TableCell>
                                 <TableCell className="border-r border-black text-center">{member?.para || "N/A"}</TableCell>
                                 <TableCell className="text-center">{member?.mobile || "-"}</TableCell>
@@ -165,8 +167,6 @@ export function DutyRosterTab({
             const canvas = await html2canvas(printableElement, {
                 scale: 2,
                 useCORS: true,
-                width: printableElement.scrollWidth,
-                height: printableElement.scrollHeight,
             });
             const link = document.createElement("a");
             link.href = canvas.toDataURL("image/png");
@@ -204,12 +204,10 @@ export function DutyRosterTab({
         if (printableElement) {
             try {
                 const canvas = await html2canvas(printableElement, {
-                    scale: 2, // Reduced scale for smaller file size
+                    scale: 2,
                     useCORS: true,
-                    width: printableElement.scrollWidth,
-                    height: printableElement.scrollHeight,
                 });
-                const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG compression
+                const imgData = canvas.toDataURL('image/jpeg', 0.8);
                 const pdfWidth = pdf.internal.pageSize.getWidth();
                 const pdfHeight = pdf.internal.pageSize.getHeight();
                 
@@ -296,14 +294,12 @@ export function DutyRosterTab({
                                 <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-blue-50' : ''}>
                                     <TableCell className="font-mono">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
                                     <TableCell className="font-medium">
-                                      <>
-                                        {memberName}
-                                        {leaders.includes(memberName) && (
-                                          <span className="ml-2">
-                                            <LeaderBadge />
-                                          </span>
-                                        )}
-                                      </>
+                                      <span>{memberName}</span>
+                                      {leaders.includes(memberName) && (
+                                        <span className="ml-2">
+                                          <LeaderBadge />
+                                        </span>
+                                      )}
                                     </TableCell>
                                     <TableCell>{member?.para || "N/A"}</TableCell>
                                     <TableCell>{member?.mobile || "-"}</TableCell>
@@ -328,7 +324,7 @@ export function DutyRosterTab({
                                 return (
                                 <div key={`${day}-${memberName}-actions`} className={`flex flex-wrap items-center justify-between p-2 rounded-md border-b last:border-b-0 ${isLeader ? 'bg-blue-50 border-blue-200' : ''}`}>
                                     <div className="font-medium flex items-center gap-2">
-                                        {memberName}
+                                        <span>{memberName}</span>
                                         {isLeader && (
                                             <span onClick={() => onSetLeader(day, memberName)} className="cursor-pointer" title="লিডার পদ থেকে সরান">
                                                <span
@@ -416,4 +412,3 @@ export function DutyRosterTab({
     </Card>
   );
 }
-
