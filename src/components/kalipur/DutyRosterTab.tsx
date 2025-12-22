@@ -97,7 +97,7 @@ export function DutyRosterTab({
     cloneContainer.style.position = 'absolute';
     cloneContainer.style.left = '-9999px';
     cloneContainer.style.top = '0px';
-    cloneContainer.style.width = `${tableElement.offsetWidth > 0 ? tableElement.offsetWidth : 600}px`; // Provide a default width if offsetWidth is 0
+    cloneContainer.style.width = '600px'; // Force a width for rendering
     cloneContainer.style.backgroundColor = 'white';
     cloneContainer.style.padding = '1rem';
 
@@ -125,6 +125,8 @@ export function DutyRosterTab({
     document.body.appendChild(cloneContainer);
 
     try {
+        await new Promise(resolve => setTimeout(resolve, 100)); // Short delay to ensure DOM is updated
+
         const canvas = await html2canvas(cloneContainer, {
             scale: 2,
             useCORS: true,
@@ -230,7 +232,7 @@ export function DutyRosterTab({
                 </div>
                 <AccordionContent>
                   <div className="border rounded-md bg-background/50">
-                    <div id={`roster-table-${day.replace(/\s+/g, '-')}`} className="p-4">
+                    <div id={`roster-table-${day.replace(/\s+/g, '-')}`}>
                         <Table>
                           <TableHeader>
                               <TableRow>
@@ -387,4 +389,6 @@ export function DutyRosterTab({
     </Card>
   );
 }
+    
+
     
