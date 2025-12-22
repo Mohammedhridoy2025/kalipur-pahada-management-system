@@ -29,10 +29,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX } from "lucide-react";
 
-const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: boolean}) => (
+// Custom LeaderBadge component for better style control
+const LeaderBadge = ({ onClick, isButton }: { onClick?: () => void; isButton?: boolean }) => (
     <span
       onClick={onClick}
       style={{
@@ -58,6 +58,7 @@ const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: bool
       লিডার
     </span>
 );
+
 
 type DutyRosterTabProps = {
   allMembers: Member[];
@@ -259,7 +260,7 @@ export function DutyRosterTab({
                               sortedMembers.map((memberName, index) => {
                                   const member = getMemberDetails(memberName);
                                   return (
-                                  <TableRow key={`${day}-${memberName}-printable`}>
+                                  <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-blue-50' : ''}>
                                       <TableCell className="font-mono">{index + 1}</TableCell>
                                       <TableCell className="font-medium">
                                         <div className="flex items-center gap-2">
@@ -293,10 +294,7 @@ export function DutyRosterTab({
                                     <div className="font-medium flex items-center gap-2">
                                         {memberName}
                                         {isLeader && (
-                                            <Badge variant="destructive" className="cursor-pointer" onClick={() => onSetLeader(day, memberName)} title="লিডার পদ থেকে সরান">
-                                                <ShieldX className="w-3 h-3 mr-1" />
-                                                লিডার
-                                            </Badge>
+                                            <LeaderBadge onClick={() => onSetLeader(day, memberName)} isButton={true} />
                                         )}
                                     </div>
                                     <div className="flex flex-wrap items-center justify-end gap-2 mt-2 md:mt-0">
@@ -406,5 +404,7 @@ export function DutyRosterTab({
     
 
 
+
+    
 
     
