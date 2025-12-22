@@ -42,7 +42,7 @@ const LeaderBadge = ({ onClick, isButton }: { onClick?: () => void; isButton?: b
           padding: '2px 8px',
           fontSize: '12px',
           fontWeight: 600,
-          lineHeight: '1.5',
+          lineHeight: '1',
           color: 'hsl(var(--destructive-foreground))',
           backgroundColor: 'hsl(var(--destructive))',
           borderRadius: '9999px',
@@ -404,6 +404,8 @@ export function DutyRosterTab({
     
 
 
+
+    
 
     
 
