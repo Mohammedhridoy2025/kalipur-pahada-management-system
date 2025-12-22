@@ -69,7 +69,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
     });
 
     return (
-        <div className="bg-white p-8 font-body" style={{ width: '210mm', minHeight: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
+        <div className="bg-white p-8 font-body" style={{ width: '210mm', height: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
             <div className="text-center">
                 <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={80} height={80} className="mx-auto" unoptimized/>
                 <p className="text-sm font-semibold mt-1">কালিপুর পাহারাদার</p>
@@ -161,7 +161,7 @@ export function DutyRosterTab({
 
         try {
             const canvas = await html2canvas(printableElement, {
-                scale: 3,
+                scale: 2,
                 useCORS: true,
             });
             const link = document.createElement("a");
@@ -190,23 +190,27 @@ export function DutyRosterTab({
 
     for (let i = 0; i < daysToProcess.length; i++) {
         const day = daysToProcess[i];
+        
+        setDefaultAccordionValue(day);
+        await new Promise(resolve => setTimeout(resolve, 100)); // allow UI to update
+
         const printableElementId = `printable-${day.replace(/\s+/g, '-')}`;
         const printableElement = document.getElementById(printableElementId);
 
         if (printableElement) {
             try {
                 const canvas = await html2canvas(printableElement, {
-                    scale: 3,
+                    scale: 2,
                     useCORS: true,
                 });
-                const imgData = canvas.toDataURL('image/png');
+                const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG compression
                 const pdfWidth = pdf.internal.pageSize.getWidth();
                 const pdfHeight = pdf.internal.pageSize.getHeight();
                 
                 if (i > 0) {
                     pdf.addPage();
                 }
-                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'MEDIUM');
 
             } catch (error) {
                 console.error(`Error generating canvas for ${day}:`, error);
@@ -268,7 +272,7 @@ export function DutyRosterTab({
                     </Button>
                 </div>
                 <AccordionContent>
-                  <div className="border rounded-md bg-background/50">
+                  <div id={`roster-table-${day.replace(/\s+/g, '-')}`} className="border rounded-md bg-background/50">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -284,10 +288,10 @@ export function DutyRosterTab({
                                 const member = getMemberDetails(memberName);
                                 return (
                                 <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-blue-50' : ''}>
-                                    <TableCell className="font-mono">{index + 1}</TableCell>
+                                    <TableCell className="font-mono">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
                                     <TableCell className="font-medium">
                                       <>
-                                        <span>{memberName}</span>
+                                        {memberName}
                                         {leaders.includes(memberName) && (
                                           <span className="ml-2">
                                             <LeaderBadge />
