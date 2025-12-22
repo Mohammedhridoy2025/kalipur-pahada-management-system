@@ -90,30 +90,41 @@ export function DutyRosterTab({
         return;
     }
 
+    // Create a clone of the element to avoid manipulating the original DOM
+    const clone = tableElement.cloneNode(true) as HTMLElement;
+    clone.style.position = 'absolute';
+    clone.style.left = '-9999px';
+    clone.style.top = '-9999px';
+    clone.style.width = `${tableElement.offsetWidth}px`;
+    clone.style.backgroundColor = 'white';
+
+
+    const headerContainer = document.createElement('div');
+    headerContainer.className = 'bg-white pt-4';
+
+    const titleElement = document.createElement('h3');
+    titleElement.className = 'text-xl font-bold text-center text-blue-900';
+    titleElement.innerText = `${day} - পাহারা তালিকা`;
+    
+    const subtitleElement = document.createElement('p');
+    subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
+    subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
+
+    headerContainer.appendChild(titleElement);
+    headerContainer.appendChild(subtitleElement);
+    clone.prepend(headerContainer);
+    
+    document.body.appendChild(clone);
+
     try {
-        const headerContainer = document.createElement('div');
-        headerContainer.className = 'bg-white pt-4';
-
-        const titleElement = document.createElement('h3');
-        titleElement.className = 'text-xl font-bold text-center text-blue-900';
-        titleElement.innerText = `${day} - পাহারা তালিকা`;
-        
-        const subtitleElement = document.createElement('p');
-        subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
-        subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
-
-        headerContainer.appendChild(titleElement);
-        headerContainer.appendChild(subtitleElement);
-        tableElement.prepend(headerContainer);
-
-        const canvas = await html2canvas(tableElement, {
+        const canvas = await html2canvas(clone, {
             scale: 2,
             useCORS: true,
             backgroundColor: '#ffffff',
+            logging: true,
+            allowTaint: true,
         });
         
-        tableElement.removeChild(headerContainer);
-
         const link = document.createElement("a");
         link.href = canvas.toDataURL("image/png");
         link.download = `kalipur-duty-roster-${day}.png`;
@@ -125,6 +136,8 @@ export function DutyRosterTab({
     } catch (error) {
         console.error("Error generating image:", error);
         toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
+    } finally {
+        document.body.removeChild(clone);
     }
   };
   
@@ -368,3 +381,5 @@ export function DutyRosterTab({
     </Card>
   );
 }
+
+    
