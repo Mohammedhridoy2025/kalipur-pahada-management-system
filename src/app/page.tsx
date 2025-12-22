@@ -46,7 +46,6 @@ export default function Home() {
 
   const { toast } = useToast();
   const [isSending, startSending] = useTransition();
-  const rosterTabRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!firestore) return;
@@ -381,7 +380,7 @@ export default function Home() {
     }
   };
   
-  const handleSendTodaysRoster = useCallback(async () => {
+ const handleSendTodaysRoster = useCallback(async () => {
     const todayIndex = new Date().getDay();
     const todayBengali = rosterDays[todayIndex];
     const dutyDay = dutyRoster[todayBengali];
@@ -391,32 +390,22 @@ export default function Home() {
         return;
     }
 
-    // Find the specific table element for today's roster
-    const tableId = `roster-table-${todayBengali.replace(/\s+/g, '-')}`;
-    const tableElement = document.getElementById(tableId);
+    const printableElementId = `printable-${todayBengali.replace(/\s+/g, '-')}`;
+    const element = document.getElementById(printableElementId);
 
-    if (!tableElement) {
+    if (!element) {
         toast({ title: "ত্রুটি", description: "আজকের ডিউটি টেবিল খুঁজে পাওয়া যায়নি।", variant: "destructive" });
         return;
     }
 
     startSending(async () => {
         try {
-            // Add a title temporarily for capturing
-            const titleElement = document.createElement('h3');
-            titleElement.className = 'text-xl font-bold text-center mb-4 text-blue-900 bg-white pt-4';
-            titleElement.innerText = `${todayBengali} - পাহারা তালিকা`;
-            tableElement.prepend(titleElement);
-            
-            const canvas = await html2canvas(tableElement, {
+            const canvas = await html2canvas(element, {
                 scale: 2,
                 useCORS: true,
                 backgroundColor: '#ffffff',
             });
             const photoDataUrl = canvas.toDataURL("image/png");
-
-            // Clean up the added title
-            tableElement.removeChild(titleElement);
 
             const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
             const caption = `*🗓️ আজকের (${todayBengali}) পাহারা তালিকা 🗓️*\n\n*তারিখ:* ${date}\n\n*রাত ১১ টা থেকে সাড়ে এগারোটার মধ্যে সবাই উপস্থিত থাকবেন*`;
@@ -480,16 +469,14 @@ export default function Home() {
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="roster" className="mt-6">
-                <div ref={rosterTabRef}>
-                    <DutyRosterTab
-                        allMembers={allMembers}
-                        dutyRoster={dutyRoster}
-                        onChangeDuty={handleChangeDuty}
-                        onOpenEditDialog={handleOpenEditDialog}
-                        onMarkAbsent={handleMarkAbsent}
-                        onSetLeader={handleSetLeader}
-                    />
-                </div>
+                <DutyRosterTab
+                    allMembers={allMembers}
+                    dutyRoster={dutyRoster}
+                    onChangeDuty={handleChangeDuty}
+                    onOpenEditDialog={handleOpenEditDialog}
+                    onMarkAbsent={handleMarkAbsent}
+                    onSetLeader={handleSetLeader}
+                />
             </TabsContent>
             <TabsContent value="members" className="mt-6">
                 <MembersManagementTab

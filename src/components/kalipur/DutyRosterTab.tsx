@@ -36,16 +36,16 @@ import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX, FileText } from "
 import Image from 'next/image';
 
 const LeaderBadge = () => (
-    <span style={{ color: 'hsl(142.1, 76.2%, 28%)', fontWeight: 600 }}>
-        {' '}(লিডার)
-    </span>
+  <span style={{ color: 'hsl(142.1, 76.2%, 28%)', fontWeight: 'bold' }}>
+    {' '}(লিডার)
+  </span>
 );
 
 const emergencyContacts = [
-  { name: "কাউছার", mobile: "01874227906" },
-  { name: "সাইদ", mobile: "01831385524" },
-  { name: "সাব্বির", mobile: "01830450327" },
-  { name: "সাইফুদ্দিন", mobile: "01814296777" },
+    { name: "কাউছার", mobile: "01874227906" },
+    { name: "সাইদ", mobile: "01831385524" },
+    { name: "সাব্বির", mobile: "01830450327" },
+    { name: "সাইফুদ্দিন", mobile: "01814296777" },
 ];
 
 const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: string, members: string[], getMemberDetails: (name: string) => Member | undefined, leaders: string[] }) => {
@@ -58,7 +58,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
     });
 
     return (
-        <div className="bg-white p-8 font-body" style={{ width: '210mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
+        <div className="bg-white p-8 font-body flex flex-col" style={{ width: '210mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
             <header className="text-center mb-6">
                 <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={80} height={80} className="mx-auto" unoptimized/>
                 <p className="text-sm font-semibold mt-1">কালিপুর পাহারাদার</p>
@@ -67,7 +67,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                 <p className="text-md text-gray-700">কালিপুর হোমনা, কুমিল্লা</p>
                 <h3 className="text-xl font-bold text-black mt-4">{day}</h3>
             </header>
-            <div className="border border-black overflow-hidden">
+            <div className="border border-black overflow-hidden flex-grow">
                 <Table className="w-full">
                     <TableHeader>
                         <TableRow className='bg-blue-900 border-b border-black'>
@@ -96,7 +96,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                     </TableBody>
                 </Table>
             </div>
-            <footer className="text-center mt-8">
+            <footer className="text-center mt-auto pt-8">
                 <h4 className="font-bold text-lg text-black">জরুরি প্রয়োজনে যোগাযোগ নাম্বার</h4>
                 <div className="flex justify-center items-center gap-x-6 gap-y-2 mt-2 text-md text-gray-800 flex-wrap">
                   {emergencyContacts.map(contact => (
@@ -138,34 +138,31 @@ export function DutyRosterTab({
   };
   
   const handleDownloadImage = async (day: string) => {
-    setDefaultAccordionValue(day);
+    const printableElementId = `printable-${day.replace(/\s+/g, '-')}`;
+    const printableElement = document.getElementById(printableElementId);
 
-    setTimeout(async () => {
-        const printableElementId = `printable-${day.replace(/\s+/g, '-')}`;
-        const printableElement = document.getElementById(printableElementId);
+    if (!printableElement) {
+        toast({ title: "ত্রুটি", description: "প্রিন্ট করার জন্য তালিকা খুঁজে পাওয়া যায়নি।", variant: "destructive" });
+        return;
+    }
 
-        if (!printableElement) {
-            toast({ title: "ত্রুটি", description: "প্রিন্ট করার জন্য তালিকা খুঁজে পাওয়া যায়নি।", variant: "destructive" });
-            return;
-        }
-
-        try {
-            const canvas = await html2canvas(printableElement, {
-                scale: 2,
-                useCORS: true,
-            });
-            const link = document.createElement("a");
-            link.href = canvas.toDataURL("image/png");
-            link.download = `kalipur-duty-roster-${day}.png`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            toast({ title: "সফল", description: `${day} এর তালিকা ডাউনলোড হয়েছে।` });
-        } catch (error) {
-            console.error("Error generating image:", error);
-            toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
-        }
-    }, 200);
+    try {
+        const canvas = await html2canvas(printableElement, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff'
+        });
+        const link = document.createElement("a");
+        link.href = canvas.toDataURL("image/png");
+        link.download = `kalipur-duty-roster-${day}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast({ title: "সফল", description: `${day} এর তালিকা ডাউনলোড হয়েছে।` });
+    } catch (error) {
+        console.error("Error generating image:", error);
+        toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
+    }
   };
   
   const handleDownloadFullList = async () => {
@@ -181,9 +178,6 @@ export function DutyRosterTab({
     for (let i = 0; i < daysToProcess.length; i++) {
         const day = daysToProcess[i];
         
-        setDefaultAccordionValue(day);
-        await new Promise(resolve => setTimeout(resolve, 100)); // allow UI to update
-
         const printableElementId = `printable-${day.replace(/\s+/g, '-')}`;
         const printableElement = document.getElementById(printableElementId);
 
@@ -192,6 +186,7 @@ export function DutyRosterTab({
                 const canvas = await html2canvas(printableElement, {
                     scale: 2,
                     useCORS: true,
+                    backgroundColor: '#ffffff'
                 });
                 const imgData = canvas.toDataURL('image/jpeg', 0.8);
                 const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -263,9 +258,9 @@ export function DutyRosterTab({
                 </div>
                 <AccordionContent>
                   <div className="border rounded-md bg-background/50 overflow-hidden">
-                    <Table id={`roster-table-${day.replace(/\s+/g, '-')}`}>
+                    <Table>
                         <TableCaption className="mt-4 p-4 text-center">
-                            <div className="text-center font-bold">{`${day} - পাহারা তালিকা`}</div>
+                          {`${day} - পাহারা তালিকা`}
                         </TableCaption>
                         <TableHeader>
                             <TableRow>
@@ -376,10 +371,10 @@ export function DutyRosterTab({
         </Accordion>
         
         {/* Hidden elements for printing */}
-        <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex:-1 }}>
+        <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex:-1, opacity: 0, pointerEvents: 'none' }}>
             {rosterDays.map(day => {
                 const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
-                if (dutyDay.members.length === 0) return null;
+                // if (dutyDay.members.length === 0) return null;
                 return (
                     <div id={`printable-${day.replace(/\s+/g, '-')}`} key={`printable-${day}`}>
                         <PrintableRoster
