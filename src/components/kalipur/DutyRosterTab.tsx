@@ -112,11 +112,11 @@ export function DutyRosterTab({
                     headerContainer.className = 'bg-white pt-4';
 
                     const titleElement = document.createElement('h3');
-                    titleElement.className = 'text-xl font-bold text-center text-blue-900';
+                    titleElement.className = 'text-2xl font-bold text-center text-blue-900';
                     titleElement.innerText = `${day} - পাহারা তালিকা`;
                     
                     const subtitleElement = document.createElement('p');
-                    subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
+                    subtitleElement.className = 'text-sm text-center text-gray-700 pb-4';
                     subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
 
                     headerContainer.appendChild(titleElement);
@@ -187,7 +187,7 @@ export function DutyRosterTab({
         </div>
       </CardHeader>
       <CardContent>
-        <Accordion type="single" className="w-full" value={defaultAccordionValue} onValueChange={setDefaultAccordionValue} collapsible>
+        <Accordion type="single" collapsible className="w-full" value={defaultAccordionValue} onValueChange={setDefaultAccordionValue}>
           {rosterDays.map((day) => {
             const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
             const membersOnDuty = dutyDay.members || [];
@@ -319,8 +319,8 @@ export function DutyRosterTab({
         {/* Hidden element for full roster printing */}
         <div id="full-roster-printable" className="hidden bg-white p-8">
             <div className="text-center mb-6">
-                <h2 className="text-2xl font-bold text-blue-900">কালিপুর গ্রাম পাহারা - সম্পূর্ণ ডিউটি তালিকা</h2>
-                <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <h2 className="text-3xl font-bold text-blue-900">কালিপুর গ্রাম পাহারা - সম্পূর্ণ ডিউটি তালিকা</h2>
+                <p className="text-md text-muted-foreground">{new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 <p className="text-sm text-gray-700 mt-1">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
             </div>
             <div className="space-y-6">
@@ -341,7 +341,7 @@ export function DutyRosterTab({
                      
                      return (
                         <div key={`printable-${day}`}>
-                            <h3 className="text-xl font-bold text-center mb-2 text-primary-dark bg-gray-200 rounded-md py-1">{day}</h3>
+                            <h3 className="text-2xl font-bold text-center mb-2 text-primary-dark bg-gray-200 rounded-md py-1">{day}</h3>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -383,3 +383,4 @@ export function DutyRosterTab({
     
 
     
+
