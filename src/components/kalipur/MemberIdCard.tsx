@@ -128,7 +128,7 @@ export function MemberIdCard({
         {/* Watermark */}
         <div className="absolute inset-0 flex items-center justify-center">
           <Image
-            src="https://i.postimg.cc/zGqy808n/logo.png"
+            src="https://i.postimg.cc/mD7bB1sT/logo.png"
             alt="Watermark"
             width={80}
             height={80}
@@ -144,7 +144,7 @@ export function MemberIdCard({
           </div>
           <div className="w-8 h-8 bg-white rounded-md p-0.5">
             <Image
-              src="https://i.postimg.cc/zGqy808n/logo.png"
+              src="https://i.postimg.cc/mD7bB1sT/logo.png"
               alt="লোগো"
               width={28}
               height={28}
