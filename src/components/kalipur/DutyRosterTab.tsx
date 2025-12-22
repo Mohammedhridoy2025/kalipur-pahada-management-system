@@ -49,6 +49,7 @@ const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: bool
           whiteSpace: 'nowrap',
           cursor: isButton ? 'pointer' : 'default',
           userSelect: 'none',
+          verticalAlign: 'middle',
       }}
       className={isButton ? 'hover:opacity-80 transition-opacity' : ''}
       title={isButton ? "লিডার পদ থেকে সরান" : undefined}
