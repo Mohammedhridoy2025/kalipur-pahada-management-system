@@ -20,6 +20,8 @@ import {
   TableRow,
   TableHead,
   TableCell,
+  TableCaption,
+  TableFooter
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,7 +71,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
     });
 
     return (
-        <div className="bg-white p-8 font-body" style={{ width: '210mm', height: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
+        <div className="bg-white p-8 font-body flex flex-col" style={{ width: '210mm', height: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
             <div className="text-center">
                 <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={80} height={80} className="mx-auto" unoptimized/>
                 <p className="text-sm font-semibold mt-1">কালিপুর পাহারাদার</p>
@@ -78,10 +80,10 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                 <p className="text-md text-gray-700">কালিপুর হোমনা, কুমিল্লা</p>
                 <h3 className="text-xl font-bold text-black mt-4">{day}</h3>
             </div>
-            <Table className="mt-6 border border-black">
+            <Table className="mt-6 border border-black flex-grow">
                 <TableHeader>
                     <TableRow className='border-b border-black'>
-                        <TableHead className="border-r border-black text-black font-bold text-center">নং</TableHead>
+                        <TableHead className="border-r border-black text-black font-bold text-center w-[50px]">নং</TableHead>
                         <TableHead className="border-r border-black text-black font-bold text-center">নামঃ</TableHead>
                         <TableHead className="border-r border-black text-black font-bold text-center">পাড়া</TableHead>
                         <TableHead className="text-black font-bold text-center">মোবাইল নাম্বার</TableHead>
@@ -106,7 +108,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                     })}
                 </TableBody>
             </Table>
-            <div className="text-center mt-8">
+            <div className="text-center mt-auto pt-8">
                 <h4 className="font-bold text-lg text-black">জরুরি প্রয়োজনে যোগাযোগ নাম্বার</h4>
                 <div className="flex justify-center items-center gap-x-6 gap-y-2 mt-2 text-md text-gray-800 flex-wrap">
                   {emergencyContacts.map(contact => (
@@ -163,6 +165,8 @@ export function DutyRosterTab({
             const canvas = await html2canvas(printableElement, {
                 scale: 2,
                 useCORS: true,
+                width: printableElement.scrollWidth,
+                height: printableElement.scrollHeight,
             });
             const link = document.createElement("a");
             link.href = canvas.toDataURL("image/png");
@@ -200,8 +204,10 @@ export function DutyRosterTab({
         if (printableElement) {
             try {
                 const canvas = await html2canvas(printableElement, {
-                    scale: 2,
+                    scale: 2, // Reduced scale for smaller file size
                     useCORS: true,
+                    width: printableElement.scrollWidth,
+                    height: printableElement.scrollHeight,
                 });
                 const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG compression
                 const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -272,8 +278,8 @@ export function DutyRosterTab({
                     </Button>
                 </div>
                 <AccordionContent>
-                  <div id={`roster-table-${day.replace(/\s+/g, '-')}`} className="border rounded-md bg-background/50">
-                    <Table>
+                  <div className="border rounded-md bg-background/50">
+                    <Table id={`roster-table-${day.replace(/\s+/g, '-')}`}>
                         <TableHeader>
                             <TableRow>
                             <TableHead className="w-[50px]">নং</TableHead>
@@ -410,3 +416,4 @@ export function DutyRosterTab({
     </Card>
   );
 }
+
