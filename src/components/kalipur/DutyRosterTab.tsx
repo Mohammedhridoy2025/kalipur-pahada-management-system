@@ -83,40 +83,53 @@ export function DutyRosterTab({
 
   const handleDownloadImage = async (day: string) => {
     const tableId = `roster-table-${day.replace(/\s+/g, '-')}`;
-    const tableElement = document.getElementById(tableId);
+    let tableElement = document.getElementById(tableId);
+
+    // Temporarily make the content visible if it's not
+    let parentContent: HTMLElement | null = null;
+    if (tableElement) {
+       parentContent = tableElement.closest<HTMLElement>('[data-state="closed"]');
+       if (parentContent) {
+           parentContent.style.display = 'block';
+       }
+    }
+
+    // Re-fetch the element after potentially making it visible
+    tableElement = document.getElementById(tableId);
 
     if (!tableElement) {
         toast({ title: "ত্রুটি", description: "টেবিল খুঁজে পাওয়া যায়নি।", variant: "destructive" });
+        if (parentContent) {
+            parentContent.style.display = ''; // Clean up style
+        }
         return;
     }
 
-    // Create a clone of the element to avoid manipulating the original DOM
-    const clone = tableElement.cloneNode(true) as HTMLElement;
-    clone.style.position = 'absolute';
-    clone.style.left = '-9999px';
-    clone.style.top = '0px';
-    clone.style.width = `${tableElement.offsetWidth}px`;
-    clone.style.backgroundColor = 'white';
-
-
-    const headerContainer = document.createElement('div');
-    headerContainer.className = 'bg-white pt-4';
-
-    const titleElement = document.createElement('h3');
-    titleElement.className = 'text-xl font-bold text-center text-blue-900';
-    titleElement.innerText = `${day} - পাহারা তালিকা`;
-    
-    const subtitleElement = document.createElement('p');
-    subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
-    subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
-
-    headerContainer.appendChild(titleElement);
-    headerContainer.appendChild(subtitleElement);
-    clone.prepend(headerContainer);
-    
-    document.body.appendChild(clone);
-
     try {
+        const clone = tableElement.cloneNode(true) as HTMLElement;
+        clone.style.position = 'absolute';
+        clone.style.left = '-9999px';
+        clone.style.top = '0px';
+        clone.style.width = `${tableElement.offsetWidth}px`;
+        clone.style.backgroundColor = 'white';
+
+        const headerContainer = document.createElement('div');
+        headerContainer.className = 'bg-white pt-4';
+
+        const titleElement = document.createElement('h3');
+        titleElement.className = 'text-xl font-bold text-center text-blue-900';
+        titleElement.innerText = `${day} - পাহারা তালিকা`;
+        
+        const subtitleElement = document.createElement('p');
+        subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
+        subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
+
+        headerContainer.appendChild(titleElement);
+        headerContainer.appendChild(subtitleElement);
+        clone.prepend(headerContainer);
+        
+        document.body.appendChild(clone);
+
         const canvas = await html2canvas(clone, {
             scale: 2,
             useCORS: true,
@@ -133,11 +146,16 @@ export function DutyRosterTab({
         document.body.removeChild(link);
 
         toast({ title: "সফল", description: `${day} এর তালিকা ডাউনলোড হয়েছে।` });
+        document.body.removeChild(clone);
+
     } catch (error) {
         console.error("Error generating image:", error);
         toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
     } finally {
-        document.body.removeChild(clone);
+        // Restore visibility if it was changed
+        if (parentContent) {
+            parentContent.style.display = '';
+        }
     }
   };
   
