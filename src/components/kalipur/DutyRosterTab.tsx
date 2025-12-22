@@ -21,6 +21,7 @@ import {
   TableHead,
   TableCell,
   TableCaption,
+  TableFooter,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,7 +58,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
     });
 
     return (
-        <div className="bg-white p-8 font-body flex flex-col" style={{ width: '210mm', minHeight: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
+        <div className="bg-white p-8 font-body" style={{ width: '210mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
             <header className="text-center mb-6">
                 <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={80} height={80} className="mx-auto" unoptimized/>
                 <p className="text-sm font-semibold mt-1">কালিপুর পাহারাদার</p>
@@ -66,7 +67,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                 <p className="text-md text-gray-700">কালিপুর হোমনা, কুমিল্লা</p>
                 <h3 className="text-xl font-bold text-black mt-4">{day}</h3>
             </header>
-            <div className="flex-grow border border-black overflow-hidden">
+            <div className="border border-black overflow-hidden">
                 <Table className="w-full">
                     <TableHeader>
                         <TableRow className='bg-blue-900 border-b border-black'>
@@ -95,7 +96,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                     </TableBody>
                 </Table>
             </div>
-            <footer className="text-center mt-auto pt-8">
+            <footer className="text-center mt-8">
                 <h4 className="font-bold text-lg text-black">জরুরি প্রয়োজনে যোগাযোগ নাম্বার</h4>
                 <div className="flex justify-center items-center gap-x-6 gap-y-2 mt-2 text-md text-gray-800 flex-wrap">
                   {emergencyContacts.map(contact => (
@@ -396,3 +397,5 @@ export function DutyRosterTab({
     </Card>
   );
 }
+
+    
