@@ -344,7 +344,7 @@ export function DutyRosterTab({
         {/* Hidden element for full roster printing */}
         <div id="full-roster-printable" className="hidden bg-white p-8">
             <div className="text-center mb-6 printable-header">
-                <Image src="https://i.postimg.cc/yNnVgWmm/VDP-Logo.png" alt="কালিপুর পাহারা লোগো" width={80} height={80} className="mx-auto mb-4" unoptimized/>
+                <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="কালিপুর পাহারা লোগো" width={80} height={80} className="mx-auto mb-4" unoptimized/>
                 <h2 className="text-3xl font-bold text-blue-900">কালিপুর গ্রাম পাহারা - সম্পূর্ণ ডিউটি তালিকা</h2>
                 <p className="text-md text-muted-foreground">{new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 <p className="text-sm text-gray-700 mt-1">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
@@ -416,11 +416,10 @@ export function DutyRosterTab({
 
     
 
-
-
     
 
     
 
     
 
+    

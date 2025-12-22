@@ -448,7 +448,7 @@ export default function Home() {
       <div className="container mx-auto max-w-7xl">
         <header className="text-center mb-8">
             <div className="flex justify-center mb-4">
-                <Image src="https://i.postimg.cc/yNnVgWmm/VDP-Logo.png" alt="কালিপুর পাহারা লোগো" width={100} height={100} className="rounded-md shadow-md" priority/>
+                <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="কালিপুর পাহারা লোগো" width={100} height={100} className="rounded-md shadow-md" priority/>
             </div>
           <h1 className="text-3xl md:text-4xl font-bold text-blue-900 flex items-center justify-center gap-3 font-headline">
             <Shield className="w-8 h-8 text-blue-800"/>
@@ -527,3 +527,4 @@ export default function Home() {
 
     
 
+    
