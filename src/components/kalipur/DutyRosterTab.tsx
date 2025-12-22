@@ -224,48 +224,46 @@ export function DutyRosterTab({
                 </div>
                 <AccordionContent>
                   <div className="border rounded-md bg-background/50">
-                    <div id={`roster-table-${day.replace(/\s+/g, '-')}`}>
-                        <Table>
-                          <TableHeader>
-                              <TableRow>
-                              <TableHead className="w-[50px]">নং</TableHead>
-                              <TableHead>নাম</TableHead>
-                              <TableHead>পাড়া</TableHead>
-                              <TableHead>মোবাইল</TableHead>
-                              </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                              {sortedMembers.length > 0 ? (
-                              sortedMembers.map((memberName, index) => {
-                                  const member = getMemberDetails(memberName);
-                                  return (
-                                  <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-blue-50' : ''}>
-                                      <TableCell className="font-mono">{index + 1}</TableCell>
-                                      <TableCell className="font-medium">
-                                        <>
-                                          <span>{memberName}</span>
-                                          {leaders.includes(memberName) && (
-                                            <span className="ml-2">
-                                              <LeaderBadge />
-                                            </span>
-                                          )}
-                                        </>
-                                      </TableCell>
-                                      <TableCell>{member?.para || "N/A"}</TableCell>
-                                      <TableCell>{member?.mobile || "-"}</TableCell>
-                                  </TableRow>
-                                  );
-                              })
-                              ) : (
-                              <TableRow>
-                                  <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
-                                  এই দিনে কোনো ডিউটি নেই।
-                                  </TableCell>
-                              </TableRow>
-                              )}
-                          </TableBody>
-                        </Table>
-                    </div>
+                    <Table id={`roster-table-${day.replace(/\s+/g, '-')}`}>
+                        <TableHeader>
+                            <TableRow>
+                            <TableHead className="w-[50px]">নং</TableHead>
+                            <TableHead>নাম</TableHead>
+                            <TableHead>পাড়া</TableHead>
+                            <TableHead>মোবাইল</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {sortedMembers.length > 0 ? (
+                            sortedMembers.map((memberName, index) => {
+                                const member = getMemberDetails(memberName);
+                                return (
+                                <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-blue-50' : ''}>
+                                    <TableCell className="font-mono">{index + 1}</TableCell>
+                                    <TableCell className="font-medium">
+                                      <>
+                                        <span>{memberName}</span>
+                                        {leaders.includes(memberName) && (
+                                          <span className="ml-2">
+                                            <LeaderBadge />
+                                          </span>
+                                        )}
+                                      </>
+                                    </TableCell>
+                                    <TableCell>{member?.para || "N/A"}</TableCell>
+                                    <TableCell>{member?.mobile || "-"}</TableCell>
+                                </TableRow>
+                                );
+                            })
+                            ) : (
+                            <TableRow>
+                                <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
+                                এই দিনে কোনো ডিউটি নেই।
+                                </TableCell>
+                            </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
                     {sortedMembers.length > 0 && (
                         <div className="p-2 border-t">
                             <p className="text-sm font-semibold mb-2 px-2">সদস্য ম্যানেজমেন্ট:</p>
@@ -410,16 +408,3 @@ export function DutyRosterTab({
     </Card>
   );
 }
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
