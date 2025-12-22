@@ -32,7 +32,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Plus, Minus, FilePenLine, Search, CaseSensitive, Trash2 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MemberIdCardDialog } from "@/components/kalipur/MemberIdCardDialog";
@@ -97,11 +97,16 @@ export function MembersManagementTab({
   };
 
   const filteredMembers = allMembers.filter((member) => {
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.toLowerCase().trim();
+    if (!query) return true;
+    
+    const dutyDay = getMemberDutyDay(member.name);
+
     return (
       member.name.toLowerCase().includes(query) ||
       member.para.toLowerCase().includes(query) ||
-      (member.mobile && member.mobile.includes(query))
+      (member.mobile && member.mobile.includes(query)) ||
+      (dutyDay && dutyDay.toLowerCase().includes(query))
     );
   });
 
@@ -127,7 +132,7 @@ export function MembersManagementTab({
                 <div className="relative w-full">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                        placeholder="নাম, পাড়া বা মোবাইল দিয়ে খুঁজুন..."
+                        placeholder="নাম, পাড়া, মোবাইল বা ডিউটির বার দিয়ে খুঁজুন..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="pl-10"
@@ -173,7 +178,85 @@ export function MembersManagementTab({
             </CollapsibleContent>
         </Collapsible>
 
-        <div className="border rounded-lg flex-1 relative">
+        {/* Mobile View: Card List */}
+        <div className="md:hidden flex-1 relative">
+            <ScrollArea className="absolute inset-0 h-[50vh] pr-4">
+                <div className="space-y-3">
+                    {filteredMembers.length > 0 ? (
+                        filteredMembers.map((member) => {
+                            const dutyDay = getMemberDutyDay(member.name);
+                            return (
+                                <Card key={member.id} className="overflow-hidden">
+                                    <CardContent className="p-4 space-y-2">
+                                        <div className="font-bold text-lg">{member.name}</div>
+                                        <div className="text-sm text-muted-foreground">{member.para}</div>
+                                        <div className="text-sm text-muted-foreground">{member.mobile || 'মোবাইল নেই'}</div>
+                                        <div>
+                                            <span className="text-sm">ডিউটি: </span>
+                                            {dutyDay ? (
+                                                <span className="font-semibold text-primary">{dutyDay}</span>
+                                            ) : (
+                                                <span className="text-destructive">ফাঁকা</span>
+                                            )}
+                                        </div>
+                                    </CardContent>
+                                    <CardFooter className="bg-muted/50 p-2 flex flex-col items-stretch gap-2">
+                                        <div className="flex gap-2 justify-stretch">
+                                            <Button variant="outline" size="sm" className="flex-1" onClick={() => setSelectedMemberForIdCard(member)}>
+                                                <CaseSensitive className="mr-2 h-4 w-4"/> কার্ড
+                                            </Button>
+                                            <Button variant="outline" size="sm" className="flex-1" onClick={() => onOpenEditDialog(member.id)}>
+                                                <FilePenLine className="mr-2 h-4 w-4"/> এডিট
+                                            </Button>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                  <Button variant="destructive" size="sm" className="flex-1">
+                                                      <Trash2 className="mr-2 h-4 w-4"/> মুছুন
+                                                  </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                  <AlertDialogHeader>
+                                                    <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                    এই কাজটি ফিরিয়ে আনা যাবে না। এটি স্থায়ীভাবে সদস্য "{member.name}" এবং তাদের সমস্ত ডেটা মুছে ফেলবে।
+                                                    </AlertDialogDescription>
+                                                  </AlertDialogHeader>
+                                                  <AlertDialogFooter>
+                                                    <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => onDeleteMember(member.id, member.name)}>
+                                                      হ্যাঁ, মুছুন
+                                                    </AlertDialogAction>
+                                                  </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                              </AlertDialog>
+                                        </div>
+                                        <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>
+                                            <SelectTrigger className="h-9 text-sm w-full">
+                                                <SelectValue placeholder="ডিউটি পরিবর্তন"/>
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {rosterDays.filter(d => d !== dutyDay).map(day => (
+                                                    <SelectItem key={day} value={day}>{day}</SelectItem>
+                                                ))}
+                                                {dutyDay && <SelectItem value="remove">ডিউটি সরান</SelectItem>}
+                                            </SelectContent>
+                                        </Select>
+                                    </CardFooter>
+                                </Card>
+                            );
+                        })
+                    ) : (
+                         <div className="text-center py-10 text-muted-foreground">
+                            {searchQuery ? "কোনো সদস্য খুঁজে পাওয়া যায়নি।" : "কোনো সদস্য যোগ করা হয়নি।"}
+                        </div>
+                    )}
+                </div>
+            </ScrollArea>
+        </div>
+
+
+        {/* Desktop View: Table */}
+        <div className="hidden md:block border rounded-lg flex-1 relative">
             <ScrollArea className="absolute inset-0 h-[50vh]">
                 <Table>
                     <TableHeader className="sticky top-0 bg-card z-10">
