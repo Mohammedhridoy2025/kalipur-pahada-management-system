@@ -1,6 +1,7 @@
 
 "use client";
 
+import React, { useState } from 'react';
 import type { Member, DutyRoster } from "@/lib/types";
 import { rosterDays } from "@/lib/data";
 import html2canvas from "html2canvas";
@@ -30,7 +31,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX } from "lucide-react";
-import React from 'react';
 
 const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: boolean}) => (
     <span
@@ -76,6 +76,8 @@ export function DutyRosterTab({
   onSetLeader,
 }: DutyRosterTabProps) {
   const { toast } = useToast();
+  const [defaultAccordionValue, setDefaultAccordionValue] = useState(rosterDays[new Date().getDay()]);
+
 
   const getMemberDetails = (memberName: string) => {
     return allMembers.find((m) => m.name === memberName);
@@ -83,54 +85,47 @@ export function DutyRosterTab({
 
   const handleDownloadImage = async (day: string) => {
     const tableId = `roster-table-${day.replace(/\s+/g, '-')}`;
-    let tableElement = document.getElementById(tableId);
-
-    // Temporarily make the content visible if it's not
-    let parentContent: HTMLElement | null = null;
-    if (tableElement) {
-       parentContent = tableElement.closest<HTMLElement>('[data-state="closed"]');
-       if (parentContent) {
-           parentContent.style.display = 'block';
-       }
-    }
-
-    // Re-fetch the element after potentially making it visible
-    tableElement = document.getElementById(tableId);
+    const tableElement = document.getElementById(tableId);
 
     if (!tableElement) {
         toast({ title: "ত্রুটি", description: "টেবিল খুঁজে পাওয়া যায়নি।", variant: "destructive" });
-        if (parentContent) {
-            parentContent.style.display = ''; // Clean up style
-        }
         return;
     }
 
+    // Create a container for the clone
+    const cloneContainer = document.createElement('div');
+    cloneContainer.style.position = 'absolute';
+    cloneContainer.style.left = '-9999px';
+    cloneContainer.style.top = '0px';
+    cloneContainer.style.width = `${tableElement.offsetWidth > 0 ? tableElement.offsetWidth : 600}px`; // Provide a default width if offsetWidth is 0
+    cloneContainer.style.backgroundColor = 'white';
+    cloneContainer.style.padding = '1rem';
+
+
+    // Clone the table and add header/footer
+    const clone = tableElement.cloneNode(true) as HTMLElement;
+    
+    const headerContainer = document.createElement('div');
+    headerContainer.className = 'bg-white pt-4';
+
+    const titleElement = document.createElement('h3');
+    titleElement.className = 'text-xl font-bold text-center text-blue-900';
+    titleElement.innerText = `${day} - পাহারা তালিকা`;
+    
+    const subtitleElement = document.createElement('p');
+    subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
+    subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
+
+    headerContainer.appendChild(titleElement);
+    headerContainer.appendChild(subtitleElement);
+    
+    cloneContainer.appendChild(headerContainer);
+    cloneContainer.appendChild(clone);
+    
+    document.body.appendChild(cloneContainer);
+
     try {
-        const clone = tableElement.cloneNode(true) as HTMLElement;
-        clone.style.position = 'absolute';
-        clone.style.left = '-9999px';
-        clone.style.top = '0px';
-        clone.style.width = `${tableElement.offsetWidth}px`;
-        clone.style.backgroundColor = 'white';
-
-        const headerContainer = document.createElement('div');
-        headerContainer.className = 'bg-white pt-4';
-
-        const titleElement = document.createElement('h3');
-        titleElement.className = 'text-xl font-bold text-center text-blue-900';
-        titleElement.innerText = `${day} - পাহারা তালিকা`;
-        
-        const subtitleElement = document.createElement('p');
-        subtitleElement.className = 'text-xs text-center text-gray-600 pb-4';
-        subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
-
-        headerContainer.appendChild(titleElement);
-        headerContainer.appendChild(subtitleElement);
-        clone.prepend(headerContainer);
-        
-        document.body.appendChild(clone);
-
-        const canvas = await html2canvas(clone, {
+        const canvas = await html2canvas(cloneContainer, {
             scale: 2,
             useCORS: true,
             backgroundColor: '#ffffff',
@@ -146,16 +141,11 @@ export function DutyRosterTab({
         document.body.removeChild(link);
 
         toast({ title: "সফল", description: `${day} এর তালিকা ডাউনলোড হয়েছে।` });
-        document.body.removeChild(clone);
-
     } catch (error) {
         console.error("Error generating image:", error);
         toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
     } finally {
-        // Restore visibility if it was changed
-        if (parentContent) {
-            parentContent.style.display = '';
-        }
+        document.body.removeChild(cloneContainer);
     }
   };
   
@@ -204,7 +194,7 @@ export function DutyRosterTab({
         </div>
       </CardHeader>
       <CardContent>
-        <Accordion type="single" collapsible className="w-full" defaultValue={rosterDays[new Date().getDay()]}>
+        <Accordion type="single" className="w-full" value={defaultAccordionValue} onValueChange={setDefaultAccordionValue} collapsible>
           {rosterDays.map((day) => {
             const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
             const membersOnDuty = dutyDay.members || [];
@@ -240,45 +230,43 @@ export function DutyRosterTab({
                 </div>
                 <AccordionContent>
                   <div className="border rounded-md bg-background/50">
-                    <div id={`roster-table-${day.replace(/\s+/g, '-')}`} className="bg-white">
-                        <div className="p-4">
-                            <Table>
-                              <TableHeader>
-                                  <TableRow>
-                                  <TableHead className="w-[50px]">নং</TableHead>
-                                  <TableHead>নাম</TableHead>
-                                  <TableHead>পাড়া</TableHead>
-                                  <TableHead>মোবাইল</TableHead>
-                                  </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                  {sortedMembers.length > 0 ? (
-                                  sortedMembers.map((memberName, index) => {
-                                      const member = getMemberDetails(memberName);
-                                      return (
-                                      <TableRow key={`${day}-${memberName}-printable`}>
-                                          <TableCell className="font-mono">{index + 1}</TableCell>
-                                          <TableCell className="font-medium">
-                                            <div className="flex items-center gap-2">
-                                              {memberName}
-                                              {leaders.includes(memberName) && <LeaderBadge />}
-                                            </div>
-                                          </TableCell>
-                                          <TableCell>{member?.para || "N/A"}</TableCell>
-                                          <TableCell>{member?.mobile || "-"}</TableCell>
-                                      </TableRow>
-                                      );
-                                  })
-                                  ) : (
-                                  <TableRow>
-                                      <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
-                                      এই দিনে কোনো ডিউটি নেই।
+                    <div id={`roster-table-${day.replace(/\s+/g, '-')}`} className="p-4">
+                        <Table>
+                          <TableHeader>
+                              <TableRow>
+                              <TableHead className="w-[50px]">নং</TableHead>
+                              <TableHead>নাম</TableHead>
+                              <TableHead>পাড়া</TableHead>
+                              <TableHead>মোবাইল</TableHead>
+                              </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                              {sortedMembers.length > 0 ? (
+                              sortedMembers.map((memberName, index) => {
+                                  const member = getMemberDetails(memberName);
+                                  return (
+                                  <TableRow key={`${day}-${memberName}-printable`}>
+                                      <TableCell className="font-mono">{index + 1}</TableCell>
+                                      <TableCell className="font-medium">
+                                        <div className="flex items-center gap-2">
+                                          {memberName}
+                                          {leaders.includes(memberName) && <LeaderBadge />}
+                                        </div>
                                       </TableCell>
+                                      <TableCell>{member?.para || "N/A"}</TableCell>
+                                      <TableCell>{member?.mobile || "-"}</TableCell>
                                   </TableRow>
-                                  )}
-                              </TableBody>
-                            </Table>
-                        </div>
+                                  );
+                              })
+                              ) : (
+                              <TableRow>
+                                  <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
+                                  এই দিনে কোনো ডিউটি নেই।
+                                  </TableCell>
+                              </TableRow>
+                              )}
+                          </TableBody>
+                        </Table>
                     </div>
                     {sortedMembers.length > 0 && (
                         <div className="p-2 border-t">
