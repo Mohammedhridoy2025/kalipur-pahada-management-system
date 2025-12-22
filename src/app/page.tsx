@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send } from "lucide-react";
 import { useFirestore } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
 
@@ -318,29 +318,43 @@ export default function Home() {
     }
   };
 
-  const handleMarkAbsent = (memberName: string, day: string) => {
-    try {
-        const storedAbsences = localStorage.getItem('dutyAbsences') || '{}';
-        const absences: Record<string, { date: string; day: string }[]> = JSON.parse(storedAbsences);
+    const handleMarkAbsent = async (memberName: string, day: string) => {
+        if (!firestore) return;
+        try {
+            const today = new Date();
+            const todayStart = new Date(today.setHours(0, 0, 0, 0));
+            const todayEnd = new Date(today.setHours(23, 59, 59, 999));
 
-        if (!absences[memberName]) {
-            absences[memberName] = [];
-        }
-        
-        const today = new Date();
-        const todayString = today.toISOString().split('T')[0];
-        const alreadyMarked = absences[memberName].some(record => record.date === todayString && record.day === day);
+            const absencesRef = collection(firestore, "absences");
+            const q = query(absencesRef, 
+                where("memberName", "==", memberName),
+                where("date", ">=", todayStart),
+                where("date", "<=", todayEnd)
+            );
 
-        if (!alreadyMarked) {
-            absences[memberName].push({ date: todayString, day });
-            localStorage.setItem('dutyAbsences', JSON.stringify(absences));
+            const querySnapshot = await getDocs(q);
+
+            if (!querySnapshot.empty) {
+                toast({
+                    title: "ইতিমধ্যে চিহ্নিত",
+                    description: `${memberName} কে আজকের জন্য ইতিমধ্যে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`,
+                    variant: "destructive"
+                });
+                return;
+            }
+
+            await addDoc(absencesRef, {
+                memberName: memberName,
+                day: day,
+                date: serverTimestamp()
+            });
+
             toast({
                 title: "অনুপস্থিতি রেকর্ড করা হয়েছে",
                 description: `${memberName} কে ${day} এর জন্য অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`
             });
 
-            // Send Telegram notification
-            const date = today.toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
             const message = `
 *🚨 অনুপস্থিতির সতর্কতা 🚨*
 -----------------------------------
@@ -367,18 +381,11 @@ export default function Home() {
                 }
             });
 
-        } else {
-            toast({
-                title: "ইতিমধ্যে চিহ্নিত",
-                description: `${memberName} কে আজকের জন্য (${day}) ইতিমধ্যে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`,
-                variant: "destructive"
-            });
+        } catch (error) {
+            console.error("Failed to mark absence:", error);
+            toast({ title: "ত্রুটি", description: "অনুপস্থিতি রেকর্ড করা যায়নি।", variant: "destructive" });
         }
-    } catch (error) {
-        console.error("Failed to mark absence:", error);
-        toast({ title: "ত্রুটি", description: "অনুপস্থিতি রেকর্ড করা যায়নি।", variant: "destructive" });
-    }
-  };
+    };
   
  const handleSendTodaysRoster = useCallback(async () => {
     const todayIndex = new Date().getDay();

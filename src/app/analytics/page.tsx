@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -19,42 +19,71 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { useFirestore } from '@/firebase/provider';
+import { collection, onSnapshot, Timestamp } from 'firebase/firestore';
+import { clearAbsenceHistory } from '../actions';
+
 
 type AbsenceRecord = {
-  date: string;
+  date: Date;
   day: string;
 };
 
 type Absences = Record<string, AbsenceRecord[]>;
 
+type AbsenceDoc = {
+    id: string;
+    memberName: string;
+    day: string;
+    date: Timestamp;
+}
+
 export default function AnalyticsPage() {
+  const firestore = useFirestore();
   const [absences, setAbsences] = useState<Absences>({});
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    try {
-      const storedAbsences = localStorage.getItem('dutyAbsences');
-      if (storedAbsences) {
-        setAbsences(JSON.parse(storedAbsences));
-      }
-    } catch (error) {
-      console.error("Failed to load absence data from localStorage", error);
-      toast({ title: "ত্রুটি", description: "অনুপস্থিতির ডেটা লোড করা যায়নি।", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [toast]);
+    if (!firestore) return;
+    setLoading(true);
+
+    const absencesRef = collection(firestore, 'absences');
+    const unsubscribe = onSnapshot(absencesRef, (snapshot) => {
+        const absenceDocs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as AbsenceDoc[];
+        
+        const groupedAbsences: Absences = {};
+        absenceDocs.forEach(doc => {
+            if (!groupedAbsences[doc.memberName]) {
+                groupedAbsences[doc.memberName] = [];
+            }
+            groupedAbsences[doc.memberName].push({
+                date: doc.date.toDate(),
+                day: doc.day
+            });
+        });
+
+        setAbsences(groupedAbsences);
+        setLoading(false);
+    }, (error) => {
+        console.error("Failed to load absence data from Firestore", error);
+        toast({ title: "ত্রুটি", description: "অনুপস্থিতির ডেটা লোড করা যায়নি।", variant: "destructive" });
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [firestore, toast]);
 
   const handleClearHistory = () => {
-    try {
-      localStorage.removeItem('dutyAbsences');
-      setAbsences({});
-      toast({ title: "সফল", description: "সমস্ত অনুপস্থিতির রেকর্ড মুছে ফেলা হয়েছে।" });
-    } catch (error) {
-      console.error("Failed to clear absence history:", error);
-      toast({ title: "ত্রুটি", description: "ইতিহাস মুছে ফেলা যায়নি।", variant: "destructive" });
-    }
+    startTransition(async () => {
+      const result = await clearAbsenceHistory();
+      if (result.success) {
+        toast({ title: "সফল", description: result.message || "সমস্ত অনুপস্থিতির রেকর্ড মুছে ফেলা হয়েছে।" });
+      } else {
+        toast({ title: "ত্রুটি", description: result.error || "ইতিহাস মুছে ফেলা যায়নি।", variant: "destructive" });
+      }
+    });
   };
 
   const sortedMembers = Object.entries(absences).sort(([, a], [, b]) => b.length - a.length);
@@ -89,28 +118,28 @@ export default function AnalyticsPage() {
           {sortedMembers.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-lg text-gray-500">এখনো পর্যন্ত কোনো অনুপস্থিতির রেকর্ড নেই।</p>
-              <p className="text-sm text-gray-400 mt-2">(এই ডেটা আপনার ডিভাইস থেকে আসে, ফায়ারবেস থেকে নয়)</p>
             </div>
           ) : (
             <>
             <div className="flex justify-end mb-4">
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive">
-                    <Trash2 className="mr-2 h-4 w-4" /> সকল রেকর্ড মুছুন
+                  <Button variant="destructive" disabled={isPending}>
+                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />} 
+                    সকল রেকর্ড মুছুন
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
                     <AlertDialogDescription>
-                    এই কাজটি ফিরিয়ে আনা যাবে না। এটি আপনার ডিভাইস থেকে সমস্ত অনুপস্থিতির রেকর্ড স্থায়ীভাবে মুছে ফেলবে।
+                    এই কাজটি ফিরিয়ে আনা যাবে না। এটি আপনার ডাটাবেস থেকে সমস্ত অনুপস্থিতির রেকর্ড স্থায়ীভাবে মুছে ফেলবে।
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleClearHistory}>
-                      হ্যাঁ, মুছুন
+                    <AlertDialogAction onClick={handleClearHistory} disabled={isPending}>
+                      {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "হ্যাঁ, মুছুন"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -134,7 +163,7 @@ export default function AnalyticsPage() {
                         <ul className="list-disc pl-5 space-y-1">
                             {records.map((record, index) => (
                             <li key={index}>
-                                {new Date(record.date).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })} ({record.day})
+                                {record.date.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })} ({record.day})
                             </li>
                             ))}
                         </ul>
