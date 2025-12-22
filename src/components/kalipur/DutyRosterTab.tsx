@@ -36,9 +36,7 @@ import Image from 'next/image';
 const LeaderBadge = () => (
     <span
       style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          display: 'inline-block',
           padding: '2px 8px',
           fontSize: '12px',
           fontWeight: 600,
@@ -347,61 +345,63 @@ export function DutyRosterTab({
                 <p className="text-md text-muted-foreground">{new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 <p className="text-sm text-gray-700 mt-1">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
             </div>
-            <div className="space-y-6">
-                {rosterDays.map(day => {
-                     const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
-                     const membersOnDuty = dutyDay.members || [];
-                     const leaders = dutyDay.leaders || [];
-                     
-                     if (membersOnDuty.length === 0) return null;
-                     
-                     const sortedMembers = [...membersOnDuty].sort((a, b) => {
-                       const isALeader = leaders.includes(a);
-                       const isBLeader = leaders.includes(b);
-                       if (isALeader && !isBLeader) return -1;
-                       if (!isALeader && isBLeader) return 1;
-                       return a.localeCompare(b, 'bn');
-                     });
-                     
-                     return (
-                        <div key={`printable-${day}`} className="printable-day-section">
-                            <h3 className="text-2xl font-bold text-center mb-2 text-primary-dark bg-gray-200 rounded-md py-1">{day}</h3>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-[50px]">নং</TableHead>
-                                        <TableHead>নাম</TableHead>
-                                        <TableHead>পাড়া</TableHead>
-                                        <TableHead>মোবাইল</TableHead>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="w-[50px]">নং</TableHead>
+                        <TableHead>নাম</TableHead>
+                        <TableHead>পাড়া</TableHead>
+                        <TableHead>মোবাইল</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {rosterDays.map(day => {
+                        const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
+                        const membersOnDuty = dutyDay.members || [];
+                        const leaders = dutyDay.leaders || [];
+                        
+                        if (membersOnDuty.length === 0) return null;
+                        
+                        const sortedMembers = [...membersOnDuty].sort((a, b) => {
+                          const isALeader = leaders.includes(a);
+                          const isBLeader = leaders.includes(b);
+                          if (isALeader && !isBLeader) return -1;
+                          if (!isALeader && isBLeader) return 1;
+                          return a.localeCompare(b, 'bn');
+                        });
+                        
+                        return (
+                           <React.Fragment key={`printable-day-group-${day}`}>
+                                <TableRow>
+                                    <TableCell colSpan={4} className="p-2 text-center bg-gray-200">
+                                        <h3 className="text-xl font-bold text-primary-dark">{day}</h3>
+                                    </TableCell>
+                                </TableRow>
+                                {sortedMembers.map((memberName, index) => {
+                                    const member = getMemberDetails(memberName);
+                                    return (
+                                    <TableRow key={`${day}-${memberName}-full-printable`}>
+                                        <TableCell className="font-mono">{index + 1}</TableCell>
+                                        <TableCell className="font-medium">
+                                            <>
+                                              <span>{memberName}</span>
+                                              {leaders.includes(memberName) && (
+                                                <span className="ml-2">
+                                                  <LeaderBadge />
+                                                </span>
+                                              )}
+                                            </>
+                                        </TableCell>
+                                        <TableCell>{member?.para || "N/A"}</TableCell>
+                                        <TableCell>{member?.mobile || "-"}</TableCell>
                                     </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {sortedMembers.map((memberName, index) => {
-                                        const member = getMemberDetails(memberName);
-                                        return (
-                                        <TableRow key={`${day}-${memberName}-full-printable`}>
-                                            <TableCell className="font-mono">{index + 1}</TableCell>
-                                            <TableCell className="font-medium">
-                                                <>
-                                                  <span>{memberName}</span>
-                                                  {leaders.includes(memberName) && (
-                                                    <span className="ml-2">
-                                                      <LeaderBadge />
-                                                    </span>
-                                                  )}
-                                                </>
-                                            </TableCell>
-                                            <TableCell>{member?.para || "N/A"}</TableCell>
-                                            <TableCell>{member?.mobile || "-"}</TableCell>
-                                        </TableRow>
-                                        );
-                                    })}
-                                </TableBody>
-                            </Table>
-                        </div>
-                     )
-                })}
-            </div>
+                                    );
+                                })}
+                           </React.Fragment>
+                        )
+                    })}
+                </TableBody>
+            </Table>
         </div>
 
       </CardContent>
