@@ -325,16 +325,19 @@ export default function Home() {
             const todayStart = new Date(today.setHours(0, 0, 0, 0));
             const todayEnd = new Date(today.setHours(23, 59, 59, 999));
 
+            // Query for all absences today
             const absencesRef = collection(firestore, "absences");
             const q = query(absencesRef, 
-                where("memberName", "==", memberName),
                 where("date", ">=", todayStart),
                 where("date", "<=", todayEnd)
             );
 
             const querySnapshot = await getDocs(q);
 
-            if (!querySnapshot.empty) {
+            // Filter on the client-side to check if the member is already marked absent
+            const isAlreadyAbsent = querySnapshot.docs.some(doc => doc.data().memberName === memberName);
+
+            if (isAlreadyAbsent) {
                 toast({
                     title: "ইতিমধ্যে চিহ্নিত",
                     description: `${memberName} কে আজকের জন্য ইতিমধ্যে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`,
