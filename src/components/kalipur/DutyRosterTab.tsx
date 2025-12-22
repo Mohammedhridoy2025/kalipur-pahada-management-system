@@ -38,6 +38,7 @@ const LeaderBadge = ({onClick, isButton}: {onClick?: () => void, isButton?: bool
       style={{
           display: 'inline-flex',
           alignItems: 'center',
+          justifyContent: 'center',
           padding: '2px 8px',
           fontSize: '12px',
           fontWeight: 600,
@@ -155,7 +156,26 @@ export function DutyRosterTab({
         const canvas = await html2canvas(fullRosterEl, {
             scale: 2,
             useCORS: true,
-            backgroundColor: '#ffffff'
+            backgroundColor: '#ffffff',
+             onclone: (document) => {
+                const clonedElement = document.getElementById('full-roster-printable');
+                if (clonedElement) {
+                    const header = clonedElement.querySelector('.printable-header');
+                    if(header) {
+                      const title = header.querySelector('h2');
+                      const subtitle1 = header.querySelector('p:nth-of-type(1)');
+                      const subtitle2 = header.querySelector('p:nth-of-type(2)');
+                      if(title) title.className = 'text-3xl font-bold text-blue-900';
+                      if(subtitle1) subtitle1.className = 'text-md text-muted-foreground';
+                      if(subtitle2) subtitle2.className = 'text-sm text-gray-700 mt-1';
+                    }
+                    const tables = clonedElement.querySelectorAll('.printable-day-section');
+                    tables.forEach(table => {
+                        const dayTitle = table.querySelector('h3');
+                        if(dayTitle) dayTitle.className = 'text-2xl font-bold text-center mb-2 text-primary-dark bg-gray-200 rounded-md py-1';
+                    })
+                }
+            }
         });
 
         const link = document.createElement("a");
@@ -318,7 +338,7 @@ export function DutyRosterTab({
 
         {/* Hidden element for full roster printing */}
         <div id="full-roster-printable" className="hidden bg-white p-8">
-            <div className="text-center mb-6">
+            <div className="text-center mb-6 printable-header">
                 <h2 className="text-3xl font-bold text-blue-900">কালিপুর গ্রাম পাহারা - সম্পূর্ণ ডিউটি তালিকা</h2>
                 <p className="text-md text-muted-foreground">{new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 <p className="text-sm text-gray-700 mt-1">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
@@ -340,7 +360,7 @@ export function DutyRosterTab({
                      });
                      
                      return (
-                        <div key={`printable-${day}`}>
+                        <div key={`printable-${day}`} className="printable-day-section">
                             <h3 className="text-2xl font-bold text-center mb-2 text-primary-dark bg-gray-200 rounded-md py-1">{day}</h3>
                             <Table>
                                 <TableHeader>
@@ -384,3 +404,6 @@ export function DutyRosterTab({
 
     
 
+
+
+    
