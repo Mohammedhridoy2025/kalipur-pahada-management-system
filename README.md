@@ -100,4 +100,4 @@
 - **নির্ভরতা (Dependencies):** `package.json` ফাইলে অনুপস্থিত `@radix-ui/react-tabs` এবং `@radix-ui/react-toast` প্যাকেজগুলো যুক্ত করে বিল্ডের সমস্যা সমাধান করা হয়েছে।
 - **ডকুমেন্টেশন:** এই `README.md` ফাইলটি তৈরি করে প্রজেক্টের সকল তথ্য সংকলিত করা হয়েছে।
 
-<!-- Ready for deployment. -->
+<!-- Final version ready for deployment -->
