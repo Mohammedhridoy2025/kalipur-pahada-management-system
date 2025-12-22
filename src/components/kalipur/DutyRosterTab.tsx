@@ -38,10 +38,10 @@ const LeaderBadge = () => (
     <span
       style={{
           display: 'inline-block',
-          padding: '2px 8px',
+          padding: '0 8px',
           fontSize: '12px',
           fontWeight: 600,
-          lineHeight: '1',
+          lineHeight: '1.5',
           color: '#ffffff',
           backgroundColor: 'hsl(142.1 76.2% 36.3%)', // Green color
           borderRadius: '9999px',
