@@ -20,6 +20,7 @@ import {
   TableRow,
   TableHead,
   TableCell,
+  TableCaption,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -101,26 +102,6 @@ export function DutyRosterTab({
             scale: 2,
             useCORS: true,
             backgroundColor: '#ffffff',
-            onclone: (document) => {
-                const clonedElement = document.getElementById(tableId);
-                if(clonedElement) {
-                    const headerContainer = document.createElement('div');
-                    headerContainer.className = 'bg-white pt-4';
-
-                    const titleElement = document.createElement('h3');
-                    titleElement.className = 'text-2xl font-bold text-center text-blue-900';
-                    titleElement.innerText = `${day} - পাহারা তালিকা`;
-                    
-                    const subtitleElement = document.createElement('p');
-                    subtitleElement.className = 'text-sm text-center text-gray-700 pb-4';
-                    subtitleElement.innerText = 'আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন';
-
-                    headerContainer.appendChild(titleElement);
-                    headerContainer.appendChild(subtitleElement);
-                    
-                    clonedElement.prepend(headerContainer);
-                }
-            }
         });
         
         const link = document.createElement("a");
@@ -223,6 +204,12 @@ export function DutyRosterTab({
                 <AccordionContent>
                   <div className="border rounded-md bg-background/50">
                     <Table id={`roster-table-${day.replace(/\s+/g, '-')}`}>
+                        <TableCaption className="caption-top p-0">
+                          <div className="bg-white pt-4">
+                              <h3 className="text-2xl font-bold text-center text-blue-900">{`${day} - পাহারা তালিকা`}</h3>
+                              <p className="text-sm text-center text-gray-700 pb-4">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
+                          </div>
+                        </TableCaption>
                         <TableHeader>
                             <TableRow>
                             <TableHead className="w-[50px]">নং</TableHead>
@@ -408,3 +395,5 @@ export function DutyRosterTab({
     </Card>
   );
 }
+
+    
