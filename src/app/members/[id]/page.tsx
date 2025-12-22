@@ -62,8 +62,8 @@ export default function MemberProfilePage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <p className='ml-4 text-lg'>তথ্য লোড হচ্ছে...</p>
+        <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
+        <p className='ml-4 text-lg text-blue-900'>তথ্য লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -78,8 +78,8 @@ export default function MemberProfilePage() {
 
   return (
     <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4 font-body">
-      <Card className="w-full max-w-sm mx-auto shadow-2xl border-2 border-blue-800">
-        <CardHeader className="bg-blue-800 text-white text-center p-4 rounded-t-lg">
+      <Card className="w-full max-w-sm mx-auto shadow-2xl border-2 border-blue-900">
+        <CardHeader className="bg-blue-900 text-white text-center p-4 rounded-t-lg">
           <div className="flex flex-col items-center gap-2">
             <Shield className="w-12 h-12" />
             <CardTitle className="text-2xl">সদস্যের প্রোফাইল</CardTitle>
@@ -87,7 +87,7 @@ export default function MemberProfilePage() {
         </CardHeader>
         <CardContent className="p-6 space-y-6">
           <div className="flex justify-center">
-            <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-blue-200">
+            <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-blue-200 shadow-md">
               <Image
                 src={member.imageUrl || "https://i.postimg.cc/7Ycf2W4q/default-avatar.png"}
                 alt={member.name}

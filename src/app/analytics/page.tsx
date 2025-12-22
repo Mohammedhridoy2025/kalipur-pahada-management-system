@@ -62,8 +62,8 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <p className='ml-4 text-lg'>রিপোর্ট লোড হচ্ছে...</p>
+        <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
+        <p className='ml-4 text-lg text-blue-900'>রিপোর্ট লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -71,14 +71,14 @@ export default function AnalyticsPage() {
   return (
     <main className="min-h-screen bg-gray-50 p-4 md:p-8 font-body">
       <Card className="w-full max-w-4xl mx-auto shadow-lg border">
-        <CardHeader className="bg-blue-800 text-white rounded-t-lg">
+        <CardHeader className="bg-blue-900 text-white rounded-t-lg">
           <div className="flex justify-between items-center">
             <CardTitle className="text-2xl flex items-center gap-2">
               <BarChart2 />
               অনুপস্থিতির রিপোর্ট
             </CardTitle>
             <Link href="/" passHref>
-              <Button variant="secondary">
+              <Button variant="secondary" className="bg-white/10 hover:bg-white/20 text-white">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 হোম পেজে ফিরুন
               </Button>
@@ -119,7 +119,7 @@ export default function AnalyticsPage() {
             <div className="border rounded-md overflow-hidden">
                 <Table>
                 <TableHeader>
-                    <TableRow>
+                    <TableRow className="bg-gray-50">
                     <TableHead>সদস্যের নাম</TableHead>
                     <TableHead className="text-center">মোট অনুপস্থিতি</TableHead>
                     <TableHead>অনুপস্থিতির তারিখ ও দিন</TableHead>

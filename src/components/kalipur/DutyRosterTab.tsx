@@ -21,7 +21,6 @@ import {
   TableHead,
   TableCell,
   TableCaption,
-  TableFooter,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +35,7 @@ import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX, FileText } from "
 import Image from 'next/image';
 
 const LeaderBadge = () => (
-  <span style={{ color: 'hsl(142.1, 76.2%, 28%)', fontWeight: 'bold' }}>
+  <span style={{ color: 'hsl(142.1, 76.2%, 40%)', fontWeight: 'bold', fontSize: '0.9em' }}>
     {' '}(লিডার)
   </span>
 );
@@ -67,7 +66,7 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
                 <p className="text-md text-gray-700">কালিপুর হোমনা, কুমিল্লা</p>
                 <h3 className="text-xl font-bold text-black mt-4">{day}</h3>
             </header>
-            <div className="border border-black overflow-hidden flex-grow">
+            <div className="border border-black overflow-hidden">
                 <Table className="w-full">
                     <TableHeader>
                         <TableRow className='bg-blue-900 border-b border-black'>
@@ -374,7 +373,6 @@ export function DutyRosterTab({
         <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex:-1, opacity: 0, pointerEvents: 'none' }}>
             {rosterDays.map(day => {
                 const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
-                // if (dutyDay.members.length === 0) return null;
                 return (
                     <div id={`printable-${day.replace(/\s+/g, '-')}`} key={`printable-${day}`}>
                         <PrintableRoster
@@ -392,5 +390,3 @@ export function DutyRosterTab({
     </Card>
   );
 }
-
-    
