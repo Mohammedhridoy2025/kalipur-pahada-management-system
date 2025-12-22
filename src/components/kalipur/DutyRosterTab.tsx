@@ -21,7 +21,6 @@ import {
   TableHead,
   TableCell,
   TableCaption,
-  TableFooter
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,7 +43,7 @@ const LeaderBadge = () => (
           fontWeight: 600,
           lineHeight: '1',
           color: '#ffffff',
-          backgroundColor: 'hsl(var(--destructive))',
+          backgroundColor: 'hsl(142.1 76.2% 36.3%)', // Green color
           borderRadius: '9999px',
           whiteSpace: 'nowrap',
           verticalAlign: 'middle',
@@ -72,52 +71,55 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
 
     return (
         <div className="bg-white p-8 font-body flex flex-col" style={{ width: '210mm', minHeight: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
-            <div className="text-center">
+            <header className="text-center mb-6">
                 <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={80} height={80} className="mx-auto" unoptimized/>
                 <p className="text-sm font-semibold mt-1">কালিপুর পাহারাদার</p>
                 <h2 className="text-2xl font-bold text-black mt-4">কালিপুর গ্রামঃ পাহাড়াদারদের নামের তালিকা</h2>
                 <p className="text-md text-gray-700 mt-2">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
                 <p className="text-md text-gray-700">কালিপুর হোমনা, কুমিল্লা</p>
                 <h3 className="text-xl font-bold text-black mt-4">{day}</h3>
+            </header>
+            <div className="flex-grow border border-black overflow-hidden">
+                <Table className="w-full">
+                    <TableHeader>
+                        <TableRow className='bg-blue-900 border-b border-black'>
+                            <TableHead className="text-white font-bold text-center w-[50px] border-r border-black">নং</TableHead>
+                            <TableHead className="text-white font-bold text-center border-r border-black">নামঃ</TableHead>
+                            <TableHead className="text-white font-bold text-center border-r border-black">পাড়া</TableHead>
+                            <TableHead className="text-white font-bold text-center">মোবাইল নাম্বার</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {sortedMembers.map((memberName, index) => {
+                            const member = getMemberDetails(memberName);
+                            const isLeader = leaders.includes(memberName);
+                            return (
+                                <TableRow key={memberName} className={`border-b border-black last:border-b-0 ${index % 2 === 0 ? 'bg-gray-100' : 'bg-white'}`}>
+                                    <TableCell className="border-r border-black text-center font-mono py-2">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
+                                    <TableCell className="border-r border-black text-center py-2">
+                                        <span>{memberName}</span>
+                                        {isLeader && (
+                                        <span className="ml-2">
+                                            <LeaderBadge />
+                                        </span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="border-r border-black text-center py-2">{member?.para || "N/A"}</TableCell>
+                                    <TableCell className="text-center py-2">{member?.mobile || "-"}</TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </Table>
             </div>
-            <Table className="mt-6 border border-black flex-grow">
-                <TableHeader>
-                    <TableRow className='border-b border-black'>
-                        <TableHead className="border-r border-black text-black font-bold text-center w-[50px]">নং</TableHead>
-                        <TableHead className="border-r border-black text-black font-bold text-center">নামঃ</TableHead>
-                        <TableHead className="border-r border-black text-black font-bold text-center">পাড়া</TableHead>
-                        <TableHead className="text-black font-bold text-center">মোবাইল নাম্বার</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {sortedMembers.map((memberName, index) => {
-                        const member = getMemberDetails(memberName);
-                        return (
-                            <TableRow key={memberName} className='border-b border-black last:border-b-0'>
-                                <TableCell className="border-r border-black text-center font-mono">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
-                                <TableCell className="border-r border-black text-center">
-                                    <span>{memberName}</span>
-                                    {leaders.includes(memberName) && (
-                                      <span className="ml-2">
-                                        <LeaderBadge />
-                                      </span>
-                                    )}
-                                </TableCell>
-                                <TableCell className="border-r border-black text-center">{member?.para || "N/A"}</TableCell>
-                                <TableCell className="text-center">{member?.mobile || "-"}</TableCell>
-                            </TableRow>
-                        );
-                    })}
-                </TableBody>
-            </Table>
-            <div className="text-center mt-auto pt-8">
+            <footer className="text-center mt-auto pt-8">
                 <h4 className="font-bold text-lg text-black">জরুরি প্রয়োজনে যোগাযোগ নাম্বার</h4>
                 <div className="flex justify-center items-center gap-x-6 gap-y-2 mt-2 text-md text-gray-800 flex-wrap">
                   {emergencyContacts.map(contact => (
                     <p key={contact.name} className="font-semibold whitespace-nowrap">{contact.name}: {contact.mobile}</p>
                   ))}
                 </div>
-            </div>
+            </footer>
         </div>
     );
 };
@@ -276,8 +278,11 @@ export function DutyRosterTab({
                     </Button>
                 </div>
                 <AccordionContent>
-                  <div className="border rounded-md bg-background/50">
+                  <div className="border rounded-md bg-background/50 overflow-hidden">
                     <Table id={`roster-table-${day.replace(/\s+/g, '-')}`}>
+                        <TableCaption className="mt-4 p-4 text-center">
+                            <div className="text-center font-bold">{`${day} - পাহারা তালিকা`}</div>
+                        </TableCaption>
                         <TableHeader>
                             <TableRow>
                             <TableHead className="w-[50px]">নং</TableHead>
