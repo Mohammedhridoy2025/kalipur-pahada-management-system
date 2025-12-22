@@ -36,9 +36,7 @@ const LeaderBadge = ({ onClick, isButton }: { onClick?: () => void; isButton?: b
     <span
       onClick={onClick}
       style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          display: 'inline-block',
           padding: '2px 8px',
           fontSize: '12px',
           fontWeight: 600,
@@ -54,7 +52,7 @@ const LeaderBadge = ({ onClick, isButton }: { onClick?: () => void; isButton?: b
       className={isButton ? 'hover:opacity-80 transition-opacity' : ''}
       title={isButton ? "লিডার পদ থেকে সরান" : undefined}
     >
-      {isButton && <ShieldX className="w-3 h-3" />}
+      {isButton && <ShieldX className="w-3 h-3 inline-block mr-1" />}
       লিডার
     </span>
 );
@@ -263,10 +261,14 @@ export function DutyRosterTab({
                                   <TableRow key={`${day}-${memberName}-printable`} className={leaders.includes(memberName) ? 'bg-blue-50' : ''}>
                                       <TableCell className="font-mono">{index + 1}</TableCell>
                                       <TableCell className="font-medium">
-                                        <div className="flex items-center gap-2">
-                                          {memberName}
-                                          {leaders.includes(memberName) && <LeaderBadge />}
-                                        </div>
+                                        <>
+                                          <span>{memberName}</span>
+                                          {leaders.includes(memberName) && (
+                                            <span className="ml-2">
+                                              <LeaderBadge />
+                                            </span>
+                                          )}
+                                        </>
                                       </TableCell>
                                       <TableCell>{member?.para || "N/A"}</TableCell>
                                       <TableCell>{member?.mobile || "-"}</TableCell>
@@ -377,10 +379,14 @@ export function DutyRosterTab({
                                         <TableRow key={`${day}-${memberName}-full-printable`}>
                                             <TableCell className="font-mono">{index + 1}</TableCell>
                                             <TableCell className="font-medium">
-                                              <div className="flex items-center gap-2">
-                                                {memberName}
-                                                {leaders.includes(memberName) && <LeaderBadge />}
-                                              </div>
+                                              <>
+                                                <span>{memberName}</span>
+                                                {leaders.includes(memberName) && (
+                                                  <span className="ml-2">
+                                                    <LeaderBadge />
+                                                  </span>
+                                                )}
+                                              </>
                                             </TableCell>
                                             <TableCell>{member?.para || "N/A"}</TableCell>
                                             <TableCell>{member?.mobile || "-"}</TableCell>
