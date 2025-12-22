@@ -20,8 +20,6 @@ import {
   TableRow,
   TableHead,
   TableCell,
-  TableCaption,
-  TableFooter,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,6 +59,65 @@ const emergencyContacts = [
   { name: "সাইফুদ্দিন", mobile: "01814296777" },
 ];
 
+const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: string, members: string[], getMemberDetails: (name: string) => Member | undefined, leaders: string[] }) => {
+    const sortedMembers = [...members].sort((a, b) => {
+        const isALeader = leaders.includes(a);
+        const isBLeader = leaders.includes(b);
+        if (isALeader && !isBLeader) return -1;
+        if (!isALeader && isBLeader) return 1;
+        return a.localeCompare(b, 'bn');
+    });
+
+    return (
+        <div className="bg-white p-8 font-body" style={{ width: '210mm', minHeight: '297mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
+            <div className="text-center">
+                <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={80} height={80} className="mx-auto" unoptimized/>
+                <p className="text-sm font-semibold mt-1">কালিপুর পাহারাদার</p>
+                <h2 className="text-2xl font-bold text-black mt-4">কালিপুর গ্রামঃ পাহাড়াদারদের নামের তালিকা</h2>
+                <p className="text-md text-gray-700 mt-2">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
+                <p className="text-md text-gray-700">কালিপুর হোমনা, কুমিল্লা</p>
+                <h3 className="text-xl font-bold text-black mt-4">{day}</h3>
+            </div>
+            <Table className="mt-6 border border-black">
+                <TableHeader>
+                    <TableRow className='border-b border-black'>
+                        <TableHead className="border-r border-black text-black font-bold text-center">নং</TableHead>
+                        <TableHead className="border-r border-black text-black font-bold text-center">নামঃ</TableHead>
+                        <TableHead className="border-r border-black text-black font-bold text-center">পাড়া</TableHead>
+                        <TableHead className="text-black font-bold text-center">মোবাইল নাম্বার</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {sortedMembers.map((memberName, index) => {
+                        const member = getMemberDetails(memberName);
+                        return (
+                            <TableRow key={memberName} className='border-b border-black last:border-b-0'>
+                                <TableCell className="border-r border-black text-center font-mono">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
+                                <TableCell className="border-r border-black text-center">
+                                    <>
+                                        {memberName}
+                                        {leaders.includes(memberName) && <span className="ml-2"><LeaderBadge /></span>}
+                                    </>
+                                </TableCell>
+                                <TableCell className="border-r border-black text-center">{member?.para || "N/A"}</TableCell>
+                                <TableCell className="text-center">{member?.mobile || "-"}</TableCell>
+                            </TableRow>
+                        );
+                    })}
+                </TableBody>
+            </Table>
+            <div className="text-center mt-8">
+                <h4 className="font-bold text-lg text-black">জরুরি প্রয়োজনে যোগাযোগ নাম্বার</h4>
+                <div className="flex justify-center items-center gap-x-6 gap-y-2 mt-2 text-md text-gray-800 flex-wrap">
+                  {emergencyContacts.map(contact => (
+                    <p key={contact.name} className="font-semibold whitespace-nowrap">{contact.name}: {contact.mobile}</p>
+                  ))}
+                </div>
+            </div>
+        </div>
+    );
+};
+
 
 type DutyRosterTabProps = {
   allMembers: Member[];
@@ -81,7 +138,6 @@ export function DutyRosterTab({
   onSetLeader,
 }: DutyRosterTabProps) {
   const { toast } = useToast();
-  // Set default to today's day
   const today = new Date().getDay();
   const defaultDay = rosterDays[today];
   const [defaultAccordionValue, setDefaultAccordionValue] = useState(defaultDay);
@@ -90,89 +146,78 @@ export function DutyRosterTab({
   const getMemberDetails = (memberName: string) => {
     return allMembers.find((m) => m.name === memberName);
   };
-
+  
   const handleDownloadImage = async (day: string) => {
-    // Open the accordion item for the selected day first
     setDefaultAccordionValue(day);
 
-    // Wait a moment for the DOM to update and the element to become visible
     setTimeout(async () => {
-      const tableId = `roster-table-${day.replace(/\s+/g, '-')}`;
-      const tableElement = document.getElementById(tableId);
+        const printableElementId = `printable-${day.replace(/\s+/g, '-')}`;
+        const printableElement = document.getElementById(printableElementId);
 
-      if (!tableElement) {
-          toast({ title: "ত্রুটি", description: "টেবিল খুঁজে পাওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।", variant: "destructive" });
-          return;
-      }
-      
-      try {
-        const canvas = await html2canvas(tableElement, {
-            scale: 2, // Higher scale for better resolution
-            useCORS: true,
-            width: tableElement.scrollWidth,
-            height: tableElement.scrollHeight,
-            windowWidth: tableElement.scrollWidth,
-            windowHeight: tableElement.scrollHeight,
-        });
-        
-        const link = document.createElement("a");
-        link.href = canvas.toDataURL("image/png");
-        link.download = `kalipur-duty-roster-${day}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        if (!printableElement) {
+            toast({ title: "ত্রুটি", description: "প্রিন্ট করার জন্য তালিকা খুঁজে পাওয়া যায়নি।", variant: "destructive" });
+            return;
+        }
 
-        toast({ title: "সফল", description: `${day} এর তালিকা ডাউনলোড হয়েছে।` });
-    } catch (error) {
-        console.error("Error generating image:", error);
-        toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
-    }
-    }, 100); // 100ms delay
+        try {
+            const canvas = await html2canvas(printableElement, {
+                scale: 3,
+                useCORS: true,
+            });
+            const link = document.createElement("a");
+            link.href = canvas.toDataURL("image/png");
+            link.download = `kalipur-duty-roster-${day}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            toast({ title: "সফল", description: `${day} এর তালিকা ডাউনলোড হয়েছে।` });
+        } catch (error) {
+            console.error("Error generating image:", error);
+            toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
+        }
+    }, 200);
   };
   
   const handleDownloadFullList = async () => {
-    const fullRosterEl = document.getElementById('full-roster-printable');
-    if (!fullRosterEl) {
-        toast({ title: "ত্রুটি", description: "তালিকা খুঁজে পাওয়া যায়নি।", variant: "destructive" });
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const daysToProcess = rosterDays.filter(day => (dutyRoster[day]?.members.length || 0) > 0);
+    if(daysToProcess.length === 0){
+        toast({ title: "তালিকা খালি", description: "কোনো দিনের জন্যই সদস্য তালিকাভুক্ত নেই।", variant: "destructive" });
         return;
     }
-    
-    fullRosterEl.style.display = 'block';
 
-    try {
-        const canvas = await html2canvas(fullRosterEl, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#ffffff',
-        });
+    toast({ title: "PDF তৈরি হচ্ছে...", description: `মোট ${daysToProcess.length} টি পৃষ্ঠা তৈরি করা হচ্ছে। অনুগ্রহ করে অপেক্ষা করুন।` });
 
-        // A4 size in pixels at 96 DPI: 794 x 1123
-        const pdfWidth = canvas.width;
-        const pdfHeight = canvas.height;
-        
-        const pdf = new jsPDF({
-            orientation: pdfHeight > pdfWidth ? 'portrait' : 'landscape',
-            unit: 'px',
-            format: 'a4'
-        });
+    for (let i = 0; i < daysToProcess.length; i++) {
+        const day = daysToProcess[i];
+        const printableElementId = `printable-${day.replace(/\s+/g, '-')}`;
+        const printableElement = document.getElementById(printableElementId);
 
-        const imgProps= pdf.getImageProperties(canvas);
-        const pdfPageWidth = pdf.internal.pageSize.getWidth();
-        const pdfPageHeight = pdf.internal.pageSize.getHeight();
-        const ratio = imgProps.width / imgProps.height;
-        const newWidth = pdfPageWidth;
-        const newHeight = newWidth / ratio;
-        
-        pdf.addImage(canvas, 'PNG', 0, 0, newWidth, newHeight);
-        pdf.save('kalipur-full-duty-roster.pdf');
+        if (printableElement) {
+            try {
+                const canvas = await html2canvas(printableElement, {
+                    scale: 3,
+                    useCORS: true,
+                });
+                const imgData = canvas.toDataURL('image/png');
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                
+                if (i > 0) {
+                    pdf.addPage();
+                }
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
 
-        toast({ title: "সফল", description: `সম্পূর্ণ ডিউটি তালিকা PDF এ ডাউনলোড হয়েছে।` });
-    } catch (error) {
-        console.error("Error generating PDF:", error);
-        toast({ title: "ত্রুটি", description: "PDF তৈরি করা যায়নি।", variant: "destructive" });
-    } finally {
-        fullRosterEl.style.display = 'none';
+            } catch (error) {
+                console.error(`Error generating canvas for ${day}:`, error);
+                toast({ title: "ত্রুটি", description: `${day} এর জন্য PDF পৃষ্ঠা তৈরি করা যায়নি।`, variant: "destructive" });
+                return; 
+            }
+        }
     }
+    
+    pdf.save('kalipur-full-duty-roster.pdf');
+    toast({ title: "সফল", description: `সম্পূর্ণ ডিউটি তালিকা PDF এ ডাউনলোড হয়েছে।` });
   }
 
   return (
@@ -224,14 +269,7 @@ export function DutyRosterTab({
                 </div>
                 <AccordionContent>
                   <div className="border rounded-md bg-background/50">
-                    <Table id={`roster-table-${day.replace(/\s+/g, '-')}`}>
-                        <TableCaption className="caption-top p-0">
-                          <div className="bg-white p-4">
-                              <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="লোগো" width={60} height={60} className="mx-auto mb-2" unoptimized/>
-                              <h3 className="text-2xl font-bold text-center text-blue-900">{`${day} - পাহারা তালিকা`}</h3>
-                              <p className="text-sm text-center text-gray-700 pb-2">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
-                          </div>
-                        </TableCaption>
+                    <Table>
                         <TableHeader>
                             <TableRow>
                             <TableHead className="w-[50px]">নং</TableHead>
@@ -270,20 +308,6 @@ export function DutyRosterTab({
                             </TableRow>
                             )}
                         </TableBody>
-                         <TableFooter>
-                            <TableRow>
-                              <TableCell colSpan={4} className="bg-white p-4">
-                                <div className="text-center">
-                                    <h4 className="font-bold text-md text-blue-900">জরুরি প্রয়োজনে যোগাযোগ</h4>
-                                    <div className="flex justify-center items-center gap-x-4 gap-y-1 mt-2 text-sm text-gray-800 flex-wrap">
-                                      {emergencyContacts.map(contact => (
-                                        <p key={contact.name} className="font-semibold whitespace-nowrap">{contact.name}: {contact.mobile}</p>
-                                      ))}
-                                    </div>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          </TableFooter>
                     </Table>
                     {sortedMembers.length > 0 && (
                         <div className="p-2 border-t">
@@ -359,91 +383,26 @@ export function DutyRosterTab({
             );
           })}
         </Accordion>
-
-        {/* Hidden element for full roster printing */}
-        <div id="full-roster-printable" className="hidden bg-white p-8">
-            <div className="text-center mb-6 printable-header">
-                <Image src="https://i.postimg.cc/zXm5W5XQ/Logo.png" alt="কালিপুর পাহারা লোগো" width={80} height={80} className="mx-auto mb-4" unoptimized/>
-                <h2 className="text-3xl font-bold text-blue-900">কালিপুর গ্রাম পাহারা - সম্পূর্ণ ডিউটি তালিকা</h2>
-                <p className="text-md text-muted-foreground">{new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-                <p className="text-sm text-gray-700 mt-1">আর্থিক সহযোগিতায়ঃ কালিপুর গ্রামের প্রবাসীগন</p>
-            </div>
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead className="w-[50px]">নং</TableHead>
-                        <TableHead>নাম</TableHead>
-                        <TableHead>পাড়া</TableHead>
-                        <TableHead>মোবাইল</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {rosterDays.map(day => {
-                        const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
-                        const membersOnDuty = dutyDay.members || [];
-                        const leaders = dutyDay.leaders || [];
-                        
-                        if (membersOnDuty.length === 0) return null;
-                        
-                        const sortedMembers = [...membersOnDuty].sort((a, b) => {
-                          const isALeader = leaders.includes(a);
-                          const isBLeader = leaders.includes(b);
-                          if (isALeader && !isBLeader) return -1;
-                          if (!isALeader && isBLeader) return 1;
-                          return a.localeCompare(b, 'bn');
-                        });
-                        
-                        return (
-                           <React.Fragment key={`printable-day-group-${day}`}>
-                                <TableRow>
-                                    <TableCell colSpan={4} className="p-2 text-center bg-gray-200">
-                                        <h3 className="text-xl font-bold text-primary-dark">{day}</h3>
-                                    </TableCell>
-                                </TableRow>
-                                {sortedMembers.map((memberName, index) => {
-                                    const member = getMemberDetails(memberName);
-                                    return (
-                                    <TableRow key={`${day}-${memberName}-full-printable`}>
-                                        <TableCell className="font-mono">{index + 1}</TableCell>
-                                        <TableCell className="font-medium">
-                                            <>
-                                              <span>{memberName}</span>
-                                              {leaders.includes(memberName) && (
-                                                <span className="ml-2">
-                                                  <LeaderBadge />
-                                                </span>
-                                              )}
-                                            </>
-                                        </TableCell>
-                                        <TableCell>{member?.para || "N/A"}</TableCell>
-                                        <TableCell>{member?.mobile || "-"}</TableCell>
-                                    </TableRow>
-                                    );
-                                })}
-                           </React.Fragment>
-                        )
-                    })}
-                </TableBody>
-                <TableFooter>
-                  <TableRow>
-                    <TableCell colSpan={4} className="p-4 border-t mt-6">
-                      <div className="text-center">
-                          <h4 className="font-bold text-lg text-blue-900">জরুরি প্রয়োজনে যোগাযোগ</h4>
-                          <div className="flex justify-center items-center gap-x-6 gap-y-2 mt-2 text-md text-gray-800 flex-wrap">
-                            {emergencyContacts.map(contact => (
-                              <p key={contact.name} className="font-semibold whitespace-nowrap">{contact.name}: {contact.mobile}</p>
-                            ))}
-                          </div>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                </TableFooter>
-            </Table>
+        
+        {/* Hidden elements for printing */}
+        <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex:-1 }}>
+            {rosterDays.map(day => {
+                const dutyDay = dutyRoster[day] || { members: [], leaders: [] };
+                if (dutyDay.members.length === 0) return null;
+                return (
+                    <div id={`printable-${day.replace(/\s+/g, '-')}`} key={`printable-${day}`}>
+                        <PrintableRoster
+                            day={day}
+                            members={dutyDay.members}
+                            leaders={dutyDay.leaders}
+                            getMemberDetails={getMemberDetails}
+                        />
+                    </div>
+                );
+            })}
         </div>
 
       </CardContent>
     </Card>
   );
 }
-
-    
