@@ -26,7 +26,7 @@ function initializeAdminSDK() {
   try {
     const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
     if (!serviceAccountString) {
-      throw new Error("Firebase Service Account Key is not found in environment variables. Admin actions will be disabled.");
+      throw new Error("Firebase সার্ভিস অ্যাকাউন্ট কী (.env ফাইলে) সেট করা নেই। অ্যাডমিন ফিচার কাজ করবে না।");
     }
     
     const cleanedServiceAccountString = serviceAccountString.replace(/^'|'$/g, '');
