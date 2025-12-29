@@ -63,7 +63,7 @@ export default function Home() {
         if (firestore) {
           const adminDocRef = doc(firestore, 'admins', currentUser.uid);
           const adminDocSnap = await getDoc(adminDocRef);
-          setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin);
+          setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
         }
       } else {
         setIsAdmin(false);
