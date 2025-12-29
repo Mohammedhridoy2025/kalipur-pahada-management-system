@@ -1,3 +1,5 @@
+import type { Timestamp } from "firebase/firestore";
+
 export type Member = {
   id: string;
   name: string;
@@ -8,9 +10,17 @@ export type Member = {
 
 export type DutyDay = {
   members: string[];
-  leaders?: string[]; // Changed from leader to leaders
+  leaders?: string[];
 }
 
 export type DutyRoster = {
   [day: string]: DutyDay;
+};
+
+export type Log = {
+  id: string;
+  adminEmail: string;
+  action: string;
+  details: string;
+  timestamp: Timestamp;
 };

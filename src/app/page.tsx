@@ -4,16 +4,17 @@ import { useState, useEffect, useTransition, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
-import type { Member, DutyRoster, DutyDay } from "@/lib/types";
+import type { Member, DutyRoster, DutyDay, Log } from "@/lib/types";
 import { rosterDays } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { MembersManagementTab } from "@/components/kalipur/MembersManagementTab";
 import { DutyRosterTab } from "@/components/kalipur/DutyRosterTab";
 import { UnassignedMembersTab } from "@/components/kalipur/UnassignedMembersTab";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
+import { LogTab } from "@/components/kalipur/LogTab";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut } from "lucide-react";
+import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
@@ -38,6 +39,21 @@ async function sendTelegramMessage({ message, photo, caption }: { message?: stri
     }
 }
 
+async function logAction(firestore: any, user: User | null, action: string, details: string) {
+    if (!firestore) return;
+    try {
+        await addDoc(collection(firestore, 'logs'), {
+            adminEmail: user?.email || 'Unknown Admin',
+            action: action,
+            details: details,
+            timestamp: serverTimestamp(),
+        });
+    } catch (error) {
+        console.error('Error logging action:', error);
+    }
+}
+
+
 export default function Home() {
   const firestore = useFirestore();
   const auth = useAuth();
@@ -49,6 +65,7 @@ export default function Home() {
 
   const [allMembers, setAllMembers] = useState<Member[]>([]);
   const [dutyRoster, setDutyRoster] = useState<DutyRoster>({});
+  const [logs, setLogs] = useState<Log[]>([]);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -57,26 +74,18 @@ export default function Home() {
   const { toast } = useToast();
   const [isSending, startSending] = useTransition();
 
-  const masterAdmins = ['admin@gmail.com', 'kalipurgram@gmail.com'];
-
   useEffect(() => {
-    if (!auth) return;
+    if (!auth || !firestore) return;
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        if (masterAdmins.includes(currentUser.email || '')) {
-            setIsAdmin(true);
-        } else if (firestore) {
-            try {
-                const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-                const adminDocSnap = await getDoc(adminDocRef);
-                setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
-            } catch (error) {
-                console.error("Error checking admin status:", error);
-                setIsAdmin(false);
-            }
-        } else {
+        try {
+            const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+            const adminDocSnap = await getDoc(adminDocRef);
+            setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
+        } catch (error) {
+            console.error("Error checking admin status:", error);
             setIsAdmin(false);
         }
       } else {
@@ -93,6 +102,7 @@ export default function Home() {
 
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
+    const logsCollectionRef = collection(firestore, "logs");
   
     const unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
       const members = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Member[];
@@ -126,10 +136,18 @@ export default function Home() {
         console.error("Error fetching roster:", error);
         toast({ title: "রোস্টার লোড করতে ত্রুটি", description: "ডিউটি রোস্টার লোড করা যায়নি।", variant: "destructive" });
     });
+    
+    const unsubLogs = onSnapshot(query(logsCollectionRef), (snapshot) => {
+        const logData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Log[];
+        setLogs(logData);
+    }, (error) => {
+        console.error("Error fetching logs:", error);
+    });
 
     return () => {
       unsubMembers();
       unsubRoster();
+      unsubLogs();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firestore, toast, authLoading]);
@@ -193,8 +211,11 @@ export default function Home() {
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
     if (!firestore || !isAdmin) return;
     const memberRef = doc(firestore, "members", memberId);
+    const member = allMembers.find(m => m.id === memberId);
     try {
         await updateDoc(memberRef, { imageUrl: imageUrl || "" });
+        const details = `সদস্য "${member?.name}" এর ছবি ${imageUrl ? 'আপলোড' : 'মুছে'} করা হয়েছে।`;
+        await logAction(firestore, user, 'ছবি পরিবর্তন', details);
         toast({ title: "সফল", description: "ছবি আপডেট করা হয়েছে।" });
     } catch(e) {
         console.error(e);
@@ -224,6 +245,8 @@ export default function Home() {
     
     try {
         await batch.commit();
+        const logDetails = `নতুন সদস্য "${data.name}" (পাড়া: ${data.para}) যোগ করা হয়েছে। ${assignDay && assignDay !== "none" ? `তাকে "${assignDay}" ডিউটিতে যোগ করা হয়েছে।` : ''}`;
+        await logAction(firestore, user, 'নতুন সদস্য যোগ', logDetails);
         toast({ title: "সফল", description: `"${data.name}" কে যোগ করা হয়েছে।` });
     } catch(e) {
         console.error(e);
@@ -270,6 +293,14 @@ export default function Home() {
 
     try {
         await batch.commit();
+        const changes = [];
+        if (memberToUpdate.name !== updatedMemberData.name) changes.push(`নাম "${memberToUpdate.name}" থেকে "${updatedMemberData.name}"`);
+        if (memberToUpdate.para !== updatedMemberData.para) changes.push(`পাড়া "${memberToUpdate.para}" থেকে "${updatedMemberData.para}"`);
+        if (memberToUpdate.mobile !== updatedMemberData.mobile) changes.push(`মোবাইল "${memberToUpdate.mobile || ''}" থেকে "${updatedMemberData.mobile || ''}"`);
+        
+        const logDetails = `সদস্য "${memberToUpdate.name}" এর তথ্য পরিবর্তন করা হয়েছে: ${changes.join(', ')}।`;
+        await logAction(firestore, user, 'সদস্যের তথ্য আপডেট', logDetails);
+
         toast({ title: "সফল", description: `সদস্যের তথ্য আপডেট করা হয়েছে।` });
     } catch(e) {
         console.error(e);
@@ -299,6 +330,8 @@ export default function Home() {
     
     try {
         await batch.commit();
+        const logDetails = `সদস্য "${memberName}" কে সিস্টেম থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।`;
+        await logAction(firestore, user, 'সদস্য মুছে ফেলা', logDetails);
         toast({ title: "সফল", description: `সদস্য "${memberName}" কে মুছে ফেলা হয়েছে।` });
     } catch(e) {
         console.error("Error deleting member: ", e);
@@ -330,6 +363,10 @@ export default function Home() {
     
     try {
         await batch.commit();
+        const oldDayText = oldDay || 'কোনো ডিউটি ছিল না';
+        const newDayText = newDay === 'remove' ? 'ডিউটি থেকে সরানো হয়েছে' : `"${newDay}"`;
+        const logDetails = `সদস্য "${memberName}" এর ডিউটি "${oldDayText}" থেকে ${newDayText} তে পরিবর্তন করা হয়েছে।`;
+        await logAction(firestore, user, 'ডিউটি পরিবর্তন', logDetails);
         toast({ title: "সফল", description: `ডিউটি পরিবর্তন করা হয়েছে।` });
     } catch(e) {
         console.error(e);
@@ -347,6 +384,8 @@ export default function Home() {
         const updatedLeaders = currentLeaders.filter(leader => leader !== memberName);
         try {
             await updateDoc(rosterRef, { leaders: updatedLeaders });
+            const logDetails = `সদস্য "${memberName}" কে "${day}" এর লিডার পদ থেকে সরানো হয়েছে।`;
+            await logAction(firestore, user, 'লিডার পদ বাতিল', logDetails);
             toast({ title: "সফল", description: `${memberName} কে লিডার পদ থেকে সরানো হয়েছে।` });
         } catch (e) {
             console.error(e);
@@ -361,6 +400,8 @@ export default function Home() {
         const updatedLeaders = [...currentLeaders, memberName];
         try {
             await updateDoc(rosterRef, { leaders: updatedLeaders });
+            const logDetails = `সদস্য "${memberName}" কে "${day}" এর জন্য লিডার বানানো হয়েছে।`;
+            await logAction(firestore, user, 'লিডার নির্বাচন', logDetails);
             toast({ title: "সফল", description: `${memberName} কে ${day} এর লিডার বানানো হয়েছে।` });
         } catch (e) {
             console.error(e);
@@ -399,6 +440,9 @@ export default function Home() {
                 day: day,
                 date: serverTimestamp()
             });
+
+            const logDetails = `সদস্য "${memberName}" কে "${day}" এর ডিউটিতে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`;
+            await logAction(firestore, user, 'অনুপস্থিতি চিহ্নিত', logDetails);
 
             toast({
                 title: "অনুপস্থিতি রেকর্ড করা হয়েছে",
@@ -516,7 +560,7 @@ export default function Home() {
             <Moon className="w-8 h-8 text-blue-800"/>
           </h1>
           <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম ({user ? (isAdmin ? "অ্যাডমিন" : "দর্শক") : "দর্শক"})</p>
-          <div className="mt-6 flex justify-center gap-4">
+          <div className="mt-6 flex justify-center gap-4 flex-wrap">
               <Link href="/analytics" passHref>
                   <Button variant="outline">
                       <AreaChart className="mr-2 h-4 w-4" />
@@ -546,7 +590,7 @@ export default function Home() {
         </header>
 
         <Tabs defaultValue="roster" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto h-12">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 max-w-4xl mx-auto h-auto md:h-12">
                 <TabsTrigger value="roster" className="h-10 text-base">
                     <CalendarCheck className="mr-2" /> ডিউটি রোস্টার
                 </TabsTrigger>
@@ -556,6 +600,11 @@ export default function Home() {
                  <TabsTrigger value="unassigned" className="h-10 text-base">
                     <UserX className="mr-2" /> ডিউটি ছাড়া সদস্য
                 </TabsTrigger>
+                {isAdmin && (
+                  <TabsTrigger value="logs" className="h-10 text-base">
+                      <History className="mr-2" /> লগ
+                  </TabsTrigger>
+                )}
             </TabsList>
             <TabsContent value="roster" className="mt-6">
                 <DutyRosterTab
@@ -593,6 +642,11 @@ export default function Home() {
                     onChangeDuty={handleChangeDuty}
                 />
             </TabsContent>
+            {isAdmin && (
+              <TabsContent value="logs" className="mt-6">
+                  <LogTab logs={logs} />
+              </TabsContent>
+            )}
         </Tabs>
       </div>
       
