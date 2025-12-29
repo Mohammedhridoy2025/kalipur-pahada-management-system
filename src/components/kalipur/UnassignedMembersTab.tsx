@@ -44,7 +44,8 @@ const PrintableRoster = ({ members }: { members: Member[] }) => {
                             <TableHead className="text-white font-bold text-center w-[50px] border-r border-black">নং</TableHead>
                             <TableHead className="text-white font-bold text-center border-r border-black">নামঃ</TableHead>
                             <TableHead className="text-white font-bold text-center border-r border-black">পাড়া</TableHead>
-                            <TableHead className="text-white font-bold text-center">মোবাইল নাম্বার</TableHead>
+                            <TableHead className="text-white font-bold text-center border-r border-black">মোবাইল নাম্বার</TableHead>
+                            <TableHead className="text-white font-bold text-center">ডিউটি</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -53,7 +54,8 @@ const PrintableRoster = ({ members }: { members: Member[] }) => {
                                 <TableCell className="border-r border-black text-center font-mono py-2 align-middle">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
                                 <TableCell className="border-r border-black text-center py-2 align-middle">{member.name}</TableCell>
                                 <TableCell className="border-r border-black text-center py-2 align-middle">{member.para || "N/A"}</TableCell>
-                                <TableCell className="text-center py-2 align-middle">{member.mobile || "-"}</TableCell>
+                                <TableCell className="border-r border-black text-center py-2 align-middle">{member.mobile || "-"}</TableCell>
+                                <TableCell className="text-center py-2 align-middle text-red-600 font-semibold">ফাঁকা</TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
