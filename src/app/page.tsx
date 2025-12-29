@@ -58,21 +58,14 @@ export default function Home() {
   useEffect(() => {
     if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
       if (currentUser) {
-        setUser(currentUser);
-        // Check for admin role
         if (firestore) {
           const adminDocRef = doc(firestore, 'admins', currentUser.uid);
           const adminDocSnap = await getDoc(adminDocRef);
-          if (adminDocSnap.exists() && adminDocSnap.data().isAdmin) {
-            setIsAdmin(true);
-          } else {
-            setIsAdmin(false);
-          }
+          setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin);
         }
       } else {
-        // User is logged out
-        setUser(null);
         setIsAdmin(false);
       }
     });
@@ -592,5 +585,7 @@ export default function Home() {
     </main>
   );
 }
+
+    
 
     

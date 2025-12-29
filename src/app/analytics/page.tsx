@@ -55,24 +55,19 @@ export default function AnalyticsPage() {
   useEffect(() => {
     if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser); // Set user regardless of whether they are an admin
+      setUser(currentUser);
       if (currentUser) {
-        // Check for admin role
         if (firestore) {
           const adminDocRef = doc(firestore, 'admins', currentUser.uid);
           const adminDocSnap = await getDoc(adminDocRef);
-          if (adminDocSnap.exists() && adminDocSnap.data().isAdmin) {
-            setIsAdmin(true);
-          } else {
-            setIsAdmin(false);
-          }
+          setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin);
         }
       } else {
         setIsAdmin(false);
       }
     });
     return () => unsubscribe();
-  }, [auth, router, firestore]);
+  }, [auth, firestore]);
 
   useEffect(() => {
     if (!firestore) return;
@@ -215,5 +210,7 @@ export default function AnalyticsPage() {
     </main>
   );
 }
+
+    
 
     
