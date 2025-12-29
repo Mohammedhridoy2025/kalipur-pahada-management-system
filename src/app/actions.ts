@@ -6,56 +6,52 @@ import { initializeApp, getApps, cert, App } from 'firebase-admin/app';
 import { getAuth, Auth } from 'firebase-admin/auth';
 import { getFirestore, Firestore } from 'firebase-admin/firestore';
 
+// Singleton instances for Firebase Admin SDK
 let adminApp: App | null = null;
 let adminAuth: Auth | null = null;
 let adminDb: Firestore | null = null;
 
+/**
+ * Initializes the Firebase Admin SDK using a singleton pattern.
+ * This ensures that the SDK is initialized only once per server instance.
+ * It reads the service account key from environment variables.
+ * @returns An object containing the initialized adminAuth and adminDb instances, or null if initialization fails.
+ */
 function initializeAdminSDK() {
   if (adminApp) {
     return { adminAuth, adminDb };
   }
 
-  const existingApp = getApps().find(app => app.name === 'admin-app');
-  if (existingApp) {
-      adminApp = existingApp;
-      adminAuth = getAuth(adminApp);
-      adminDb = getFirestore(adminApp);
-      return { adminAuth, adminDb };
+  const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+  if (!serviceAccountString) {
+    console.error("Firebase সার্ভিস অ্যাকাউন্ট কী (.env ফাইলে) সেট করা নেই।");
+    return { adminAuth: null, adminDb: null };
   }
 
   try {
-    const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-    if (!serviceAccountString) {
-      throw new Error("Firebase সার্ভিস অ্যাকাউন্ট কী (.env ফাইলে) সেট করা নেই।");
-    }
-    
-    let serviceAccount;
-    try {
-        // Attempt to parse the string as JSON
-        serviceAccount = JSON.parse(serviceAccountString);
-    } catch(e) {
-        // If it fails, maybe it's not a JSON string but a base64 encoded string or path.
-        // For this specific use case, we assume it's a JSON string.
-        console.error("FIREBASE_SERVICE_ACCOUNT_KEY পার্স করতে ব্যর্থ। এটি একটি সঠিক JSON স্ট্রিং কিনা তা নিশ্চিত করুন।");
-        throw new Error("সার্ভিস অ্যাকাউন্ট কী পার্স করা যায়নি।");
-    }
+    const serviceAccount = JSON.parse(serviceAccountString);
 
-
-    adminApp = initializeApp({
+    // Use getApps() to check if the app is already initialized
+    if (getApps().length === 0) {
+      adminApp = initializeApp({
         credential: cert(serviceAccount),
-    }, 'admin-app'); 
-    
+      }, 'admin-app'); // Use a unique name for the admin app
+    } else {
+      // If apps are already present, get the default app or the named admin app
+      adminApp = getApps().find(app => app.name === 'admin-app') || getApps()[0];
+    }
+
     adminAuth = getAuth(adminApp);
     adminDb = getFirestore(adminApp);
-    
-    console.log("Firebase Admin SDK initialized successfully.");
-    return { adminAuth, adminDb };
 
+    return { adminAuth, adminDb };
   } catch (error: any) {
     console.error("Failed to initialize Firebase Admin SDK:", error.message);
-    adminAuth = null;
-    adminDb = null;
-    return { adminAuth, adminDb };
+    // It's crucial to check if it's a parsing error.
+    if (error.message.includes('Unexpected token')) {
+         console.error("FIREBASE_SERVICE_ACCOUNT_KEY পার্স করতে ব্যর্থ। এটি একটি সঠিক JSON স্ট্রিং কিনা তা নিশ্চিত করুন।");
+    }
+    return { adminAuth: null, adminDb: null };
   }
 }
 
@@ -103,11 +99,12 @@ export async function createAdminUser(userData: {name: string, email: string, pa
             emailVerified: true
         });
 
+        // The user is created in Auth, now create the corresponding document in Firestore.
         await adminDb.collection('admins').doc(userRecord.uid).set({
             name: userData.name,
             email: userData.email,
             isAdmin: true,
-            isSuperAdmin: false,
+            isSuperAdmin: false, // New admins are never super admins by default
         });
 
         revalidatePath('/');
@@ -128,8 +125,9 @@ export async function deleteAdminUser(uid: string) {
         return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি।" };
     }
     try {
-        await adminAuth.deleteUser(uid);
+        // First delete from Firestore, then from Auth.
         await adminDb.collection('admins').doc(uid).delete();
+        await adminAuth.deleteUser(uid);
 
         revalidatePath('/');
         return { success: true, message: 'অ্যাডমিনকে সফলভাবে মুছে ফেলা হয়েছে।' };
