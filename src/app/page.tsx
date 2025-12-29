@@ -8,10 +8,11 @@ import { rosterDays } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { MembersManagementTab } from "@/components/kalipur/MembersManagementTab";
 import { DutyRosterTab } from "@/components/kalipur/DutyRosterTab";
+import { UnassignedMembersTab } from "@/components/kalipur/UnassignedMembersTab";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send } from "lucide-react";
+import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX } from "lucide-react";
 import { useFirestore } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
@@ -432,6 +433,8 @@ export default function Home() {
     });
 }, [dutyRoster, toast]);
 
+  const assignedMembers = new Set(Object.values(dutyRoster).flatMap(day => day.members));
+  const unassignedMembers = allMembers.filter(member => !assignedMembers.has(member.name));
 
   if (!isDataLoaded) {
     return (
@@ -470,12 +473,15 @@ export default function Home() {
         </header>
 
         <Tabs defaultValue="roster" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 max-w-lg mx-auto h-12">
+            <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto h-12">
                 <TabsTrigger value="roster" className="h-10 text-base">
                     <CalendarCheck className="mr-2" /> ডিউটি রোস্টার
                 </TabsTrigger>
                 <TabsTrigger value="members" className="h-10 text-base">
                     <Users className="mr-2" /> সদস্য ম্যানেজমেন্ট
+                </TabsTrigger>
+                 <TabsTrigger value="unassigned" className="h-10 text-base">
+                    <UserX className="mr-2" /> ডিউটি ছাড়া সদস্য
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="roster" className="mt-6">
@@ -503,6 +509,13 @@ export default function Home() {
                       }
                       return acc;
                     }, {} as {[key: string]: string})}
+                />
+            </TabsContent>
+            <TabsContent value="unassigned" className="mt-6">
+                <UnassignedMembersTab
+                    unassignedMembers={unassignedMembers}
+                    allMembers={allMembers}
+                    onChangeDuty={handleChangeDuty}
                 />
             </TabsContent>
         </Tabs>
