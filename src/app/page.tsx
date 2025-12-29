@@ -83,28 +83,21 @@ export default function Home() {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        // Special override for the super admin
-        if (currentUser.email === 'kawsirkobir@gmail.com') {
-          setIsAdmin(true);
-          setIsSuperAdmin(true);
-        } else {
-            try {
-                const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-                const adminDocSnap = await getDoc(adminDocRef);
-                if (adminDocSnap.exists()) {
-                    const adminData = adminDocSnap.data();
-                    const userIsAdmin = adminData.isAdmin === true || adminData.isSuperAdmin === true;
-                    setIsAdmin(userIsAdmin);
-                    setIsSuperAdmin(adminData.isSuperAdmin === true);
-                } else {
-                    setIsAdmin(false);
-                    setIsSuperAdmin(false);
-                }
-            } catch (error) {
-                console.error("Error checking admin status:", error);
+        try {
+            const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+            const adminDocSnap = await getDoc(adminDocRef);
+            if (adminDocSnap.exists()) {
+                const adminData = adminDocSnap.data();
+                setIsAdmin(adminData.isAdmin === true);
+                setIsSuperAdmin(adminData.isSuperAdmin === true);
+            } else {
                 setIsAdmin(false);
                 setIsSuperAdmin(false);
             }
+        } catch (error) {
+            console.error("Error checking admin status:", error);
+            setIsAdmin(false);
+            setIsSuperAdmin(false);
         }
       } else {
         setIsAdmin(false);
@@ -121,25 +114,17 @@ export default function Home() {
 
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
-    const logsCollectionRef = query(collection(firestore, "logs"), orderBy("timestamp", "desc"));
-    const adminsCollectionRef = collection(firestore, "admins");
-  
+    
     const unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
       const members = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Member[];
       setAllMembers(members.sort((a, b) => a.name.localeCompare(b.name, 'bn')));
-      if(!isDataLoaded) {
-        setIsDataLoaded(true);
-      }
+      if(!isDataLoaded) setIsDataLoaded(true);
     }, (error) => {
         console.error("Error fetching members:", error);
         toast({ title: "সদস্য লোড করতে ত্রুটি", description: "সদস্যদের তালিকা লোড করা যায়নি।", variant: "destructive" });
     });
   
     const unsubRoster = onSnapshot(rosterCollectionRef, async (snapshot) => {
-        if (snapshot.empty && isDataLoaded === false && allMembers.length === 0 && isAdmin) {
-            await initializeData();
-        }
-
         const roster: DutyRoster = {};
         snapshot.docs.forEach(doc => {
             const data = doc.data();
@@ -149,16 +134,23 @@ export default function Home() {
             };
         });
         setDutyRoster(roster);
-        if(!isDataLoaded) {
-            setIsDataLoaded(true);
+
+        // Run initialization only if roster is empty and user is an admin
+        if (snapshot.empty && isAdmin && !isDataLoaded) {
+            await initializeData();
         }
+
+        if(!isDataLoaded) setIsDataLoaded(true);
     }, (error) => {
         console.error("Error fetching roster:", error);
         toast({ title: "রোস্টার লোড করতে ত্রুটি", description: "ডিউটি রোস্টার লোড করা যায়নি।", variant: "destructive" });
     });
     
     let unsubLogs: (() => void) | undefined;
+    let unsubAdmins: (() => void) | undefined;
+    
     if (isAdmin) {
+      const logsCollectionRef = query(collection(firestore, "logs"), orderBy("timestamp", "desc"));
       unsubLogs = onSnapshot(logsCollectionRef, (snapshot) => {
           const logData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Log[];
           setLogs(logData);
@@ -167,8 +159,8 @@ export default function Home() {
       });
     }
 
-    let unsubAdmins: (() => void) | undefined;
     if (isSuperAdmin) {
+       const adminsCollectionRef = collection(firestore, "admins");
        unsubAdmins = onSnapshot(adminsCollectionRef, (snapshot) => {
           const adminData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data(), displayName: doc.data().name })) as AdminUser[];
           setAdmins(adminData);
@@ -184,8 +176,7 @@ export default function Home() {
       if (unsubLogs) unsubLogs();
       if (unsubAdmins) unsubAdmins();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firestore, toast, authLoading, isAdmin, isSuperAdmin]);
+  }, [firestore, toast, authLoading, isAdmin, isSuperAdmin, isDataLoaded]);
   
   const initializeData = async () => {
       console.log("Initializing Firestore data...");
@@ -194,7 +185,6 @@ export default function Home() {
       const membersSnapshot = await getDocs(collection(firestore, "members"));
       if (!membersSnapshot.empty) {
           console.log("Data already exists. Skipping initialization.");
-          setIsDataLoaded(true);
           return;
       }
 
@@ -240,7 +230,6 @@ export default function Home() {
           console.error("Error initializing data: ", e);
           toast({ title: "ত্রুটি", description: "ডাটাবেস ইনিশিয়ালাইজ করা যায়নি।", variant: "destructive"});
       }
-      setIsDataLoaded(true);
   };
 
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {

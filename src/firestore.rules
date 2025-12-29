@@ -10,29 +10,32 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // The 'members' collection can be read by anyone, but only written to by admins.
-    // This allows the public to see the member list and profile pages.
-    match /members/{memberId} {
+    // Helper function to check if a user is a SUPER admin.
+    function isSuperAdmin() {
+      return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isSuperAdmin == true;
+    }
+
+    // Public collections: anyone can read, only admins can write.
+    match /members/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /roster/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /absences/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // The 'roster' can be read by anyone, but only written to by admins.
-    // This allows the public to see the duty roster.
-    match /roster/{day} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    // The 'absences' collection can be read by anyone, but only written to by admins.
-    match /absences/{absenceId} {
-        allow read: if true;
-        allow write: if isAdmin();
-    }
-
-    // The 'admins' and 'logs' collections are sensitive and can only be accessed by other admins.
-    match /admins/{adminId} {
-      allow read, write: if isAdmin();
+    // Admins can read/write their own data and logs. Super Admins can manage other admins.
+    match /admins/{userId} {
+      allow read: if isAdmin();
+      // Only superAdmins can create/delete other admin documents
+      allow write: if isSuperAdmin();
+      // An admin can update their own document, but cannot make themselves a superAdmin
+      allow update: if request.auth.uid == userId && !("isSuperAdmin" in request.resource.data);
     }
 
     match /logs/{logId} {

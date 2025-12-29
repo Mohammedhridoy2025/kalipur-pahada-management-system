@@ -26,11 +26,20 @@ function initializeAdminSDK() {
   try {
     const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
     if (!serviceAccountString) {
-      throw new Error("Firebase সার্ভিস অ্যাকাউন্ট কী (.env ফাইলে) সেট করা নেই। অ্যাডমিন ফিচার কাজ করবে না।");
+      throw new Error("Firebase সার্ভিস অ্যাকাউন্ট কী (.env ফাইলে) সেট করা নেই।");
     }
     
-    const cleanedServiceAccountString = serviceAccountString.replace(/^'|'$/g, '');
-    const serviceAccount = JSON.parse(cleanedServiceAccountString);
+    let serviceAccount;
+    try {
+        // Attempt to parse the string as JSON
+        serviceAccount = JSON.parse(serviceAccountString);
+    } catch(e) {
+        // If it fails, maybe it's not a JSON string but a base64 encoded string or path.
+        // For this specific use case, we assume it's a JSON string.
+        console.error("FIREBASE_SERVICE_ACCOUNT_KEY পার্স করতে ব্যর্থ। এটি একটি সঠিক JSON স্ট্রিং কিনা তা নিশ্চিত করুন।");
+        throw new Error("সার্ভিস অ্যাকাউন্ট কী পার্স করা যায়নি।");
+    }
+
 
     adminApp = initializeApp({
         credential: cert(serviceAccount),
