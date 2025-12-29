@@ -60,11 +60,7 @@ export default function Home() {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        // Temporary "master admin" check for easy access
-        if (currentUser.email === "admin@gmail.com") {
-          setIsAdmin(true);
-        } else if (firestore) {
-          // Standard admin check from Firestore
+        if (firestore) {
           const adminDocRef = doc(firestore, 'admins', currentUser.uid);
           const adminDocSnap = await getDoc(adminDocRef);
           setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin);
