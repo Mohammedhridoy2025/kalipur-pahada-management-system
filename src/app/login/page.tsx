@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { useAuth } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ import Image from 'next/image';
 
 const formSchema = z.object({
   email: z.string().email('অনুগ্রহ করে একটি সঠিক ইমেইল দিন'),
-  password: z.string().min(6, 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'),
+  password: z.string().min(1, 'পাসওয়ার্ড আবশ্যক'),
 });
 
 export default function LoginPage() {
@@ -63,6 +63,35 @@ export default function LoginPage() {
     });
   };
 
+  const handlePasswordReset = () => {
+    const email = form.getValues('email');
+    if (!email) {
+      form.setError('email', { type: 'manual', message: 'পাসওয়ার্ড রিসেট করার জন্য ইমেইল আবশ্যক।' });
+      return;
+    }
+    if (!auth) {
+      toast({ title: 'ত্রুটি', description: 'ফায়ারবেস সিস্টেম সঠিকভাবে লোড হয়নি।', variant: 'destructive' });
+      return;
+    }
+    
+    startTransition(async () => {
+        try {
+            await sendPasswordResetEmail(auth, email);
+            toast({
+                title: 'ইমেইল পাঠানো হয়েছে',
+                description: `পাসওয়ার্ড রিসেট করার জন্য ${email} ঠিকানায় একটি লিঙ্ক পাঠানো হয়েছে।`,
+            });
+        } catch (error: any) {
+            console.error('Password reset failed:', error);
+            toast({
+                title: 'রিসেট ব্যর্থ হয়েছে',
+                description: 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+                variant: 'destructive',
+            });
+        }
+    });
+  };
+
   return (
     <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4 font-body">
       <Card className="w-full max-w-sm shadow-lg border">
@@ -75,7 +104,7 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -102,6 +131,17 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
+              <div className="flex items-center justify-between">
+                <Button
+                    type="button"
+                    variant="link"
+                    className="p-0 h-auto text-sm"
+                    onClick={handlePasswordReset}
+                    disabled={isPending}
+                >
+                    পাসওয়ার্ড ভুলে গেছেন?
+                </Button>
+              </div>
               <Button type="submit" className="w-full" disabled={isPending}>
                 {isPending ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

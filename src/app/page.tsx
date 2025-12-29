@@ -1,6 +1,6 @@
 
 "use client";
-import { useState, useEffect, useTransition, useRef, useCallback } from "react";
+import { useState, useEffect, useTransition, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
@@ -42,8 +42,10 @@ export default function Home() {
   const firestore = useFirestore();
   const auth = useAuth();
   const router = useRouter();
+  
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
 
   const [allMembers, setAllMembers] = useState<Member[]>([]);
   const [dutyRoster, setDutyRoster] = useState<DutyRoster>({});
@@ -56,24 +58,30 @@ export default function Home() {
   const [isSending, startSending] = useTransition();
 
   useEffect(() => {
-    if (!auth) return;
+    if (!auth || !firestore) return;
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        if (firestore) {
-          const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-          const adminDocSnap = await getDoc(adminDocRef);
-          setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
+        try {
+            const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+            const adminDocSnap = await getDoc(adminDocRef);
+            setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
+        } catch (error) {
+            console.error("Error checking admin status:", error);
+            setIsAdmin(false);
         }
       } else {
         setIsAdmin(false);
       }
+      setAuthLoading(false);
     });
+
     return () => unsubscribe();
   }, [auth, firestore]);
 
   useEffect(() => {
-    if (!firestore) return;
+    if (!firestore || authLoading) return;
 
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
@@ -81,11 +89,17 @@ export default function Home() {
     const unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
       const members = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Member[];
       setAllMembers(members.sort((a, b) => a.name.localeCompare(b.name, 'bn')));
+      if(!isDataLoaded) {
+        setIsDataLoaded(true);
+      }
+    }, (error) => {
+        console.error("Error fetching members:", error);
+        toast({ title: "সদস্য লোড করতে ত্রুটি", description: "সদস্যদের তালিকা লোড করা যায়নি।", variant: "destructive" });
     });
   
-    const unsubRoster = onSnapshot(rosterCollectionRef, (snapshot) => {
-        if (snapshot.empty && !isDataLoaded) {
-            if(isAdmin) initializeData();
+    const unsubRoster = onSnapshot(rosterCollectionRef, async (snapshot) => {
+        if (snapshot.empty && !isDataLoaded && isAdmin) {
+            await initializeData();
             return;
         }
 
@@ -101,69 +115,70 @@ export default function Home() {
         if(!isDataLoaded) {
             setIsDataLoaded(true);
         }
+    }, (error) => {
+        console.error("Error fetching roster:", error);
+        toast({ title: "রোস্টার লোড করতে ত্রুটি", description: "ডিউটি রোস্টার লোড করা যায়নি।", variant: "destructive" });
     });
 
-    const initializeData = async () => {
-        console.log("Initializing Firestore data...");
-        if (!firestore) return;
-        
-        const membersSnapshot = await getDocs(collection(firestore, "members"));
-        if (!membersSnapshot.empty) {
-            console.log("Data already exists. Skipping initialization.");
-            setIsDataLoaded(true);
-            return;
-        }
-
-        const batch = writeBatch(firestore);
-
-        let initialMembers: Member[] = [];
-        let memberNameMap = new Map<string, Member>();
-        let initialRosterData: { [key: string]: string[] } = {};
-
-        initialFileData.forEach(dayRoster => {
-            initialRosterData[dayRoster.day] = [];
-            dayRoster.data.forEach(memberData => {
-                const cleanedName = memberData.name.replace(/\s+/g, ' ').trim();
-                if (!memberNameMap.has(cleanedName) && cleanedName) {
-                    const newMember: Member = { ...memberData, name: cleanedName, id: "" };
-                    initialMembers.push(newMember);
-                    memberNameMap.set(cleanedName, newMember);
-                }
-                if(cleanedName) {
-                    initialRosterData[dayRoster.day].push(cleanedName);
-                }
-            });
-        });
-        
-        initialMembers.forEach(member => {
-            const memberRef = doc(collection(firestore, "members"));
-            batch.set(memberRef, {name: member.name, para: member.para, mobile: member.mobile, imageUrl: ""});
-        });
-        
-        rosterDays.forEach(day => {
-            const rosterRef = doc(firestore, "roster", day);
-            const dutyDay: DutyDay = {
-                members: initialRosterData[day] || [],
-                leaders: [],
-            };
-            batch.set(rosterRef, dutyDay);
-        });
-
-        try {
-            await batch.commit();
-            toast({ title: "সফল", description: "ডাটাবেস সফলভাবে ইনিশিয়ালাইজ করা হয়েছে।" });
-        } catch (e) {
-            console.error("Error initializing data: ", e);
-            toast({ title: "ত্রুটি", description: "ডাটাবেস ইনিশিয়ালাইজ করা যায়নি।", variant: "destructive"});
-        }
-        setIsDataLoaded(true);
-    };
-  
     return () => {
       unsubMembers();
       unsubRoster();
     };
-  }, [firestore, toast, isDataLoaded, isAdmin]);
+  }, [firestore, toast, isDataLoaded, isAdmin, authLoading]);
+  
+  const initializeData = async () => {
+      console.log("Initializing Firestore data...");
+      if (!firestore) return;
+      
+      const membersSnapshot = await getDocs(collection(firestore, "members"));
+      if (!membersSnapshot.empty) {
+          console.log("Data already exists. Skipping initialization.");
+          return;
+      }
+
+      const batch = writeBatch(firestore);
+
+      let initialMembers: Member[] = [];
+      let memberNameMap = new Map<string, Member>();
+      let initialRosterData: { [key: string]: string[] } = {};
+
+      initialFileData.forEach(dayRoster => {
+          initialRosterData[dayRoster.day] = [];
+          dayRoster.data.forEach(memberData => {
+              const cleanedName = memberData.name.replace(/\s+/g, ' ').trim();
+              if (!memberNameMap.has(cleanedName) && cleanedName) {
+                  const newMember: Member = { ...memberData, name: cleanedName, id: "" };
+                  initialMembers.push(newMember);
+                  memberNameMap.set(cleanedName, newMember);
+              }
+              if(cleanedName) {
+                  initialRosterData[dayRoster.day].push(cleanedName);
+              }
+          });
+      });
+      
+      initialMembers.forEach(member => {
+          const memberRef = doc(collection(firestore, "members"));
+          batch.set(memberRef, {name: member.name, para: member.para, mobile: member.mobile, imageUrl: ""});
+      });
+      
+      rosterDays.forEach(day => {
+          const rosterRef = doc(firestore, "roster", day);
+          const dutyDay: DutyDay = {
+              members: initialRosterData[day] || [],
+              leaders: [],
+          };
+          batch.set(rosterRef, dutyDay);
+      });
+
+      try {
+          await batch.commit();
+          toast({ title: "সফল", description: "ডাটাবেস সফলভাবে ইনিশিয়ালাইজ করা হয়েছে।" });
+      } catch (e) {
+          console.error("Error initializing data: ", e);
+          toast({ title: "ত্রুটি", description: "ডাটাবেস ইনিশিয়ালাইজ করা যায়নি।", variant: "destructive"});
+      }
+  };
 
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
     if (!firestore || !isAdmin) return;
@@ -351,19 +366,16 @@ export default function Home() {
             const todayStart = new Date(today.setHours(0, 0, 0, 0));
             const todayEnd = new Date(today.setHours(23, 59, 59, 999));
 
-            // Query for all absences today
             const absencesRef = collection(firestore, "absences");
             const q = query(absencesRef, 
+                where("memberName", "==", memberName),
                 where("date", ">=", todayStart),
                 where("date", "<=", todayEnd)
             );
 
             const querySnapshot = await getDocs(q);
 
-            // Filter on the client-side to check if the member is already marked absent
-            const isAlreadyAbsent = querySnapshot.docs.some(doc => doc.data().memberName === memberName);
-
-            if (isAlreadyAbsent) {
+            if (!querySnapshot.empty) {
                 toast({
                     title: "ইতিমধ্যে চিহ্নিত",
                     description: `${memberName} কে আজকের জন্য ইতিমধ্যে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`,
@@ -463,7 +475,7 @@ export default function Home() {
         try {
             await signOut(auth);
             toast({ title: "লগ আউট", description: "আপনি সফলভাবে লগ আউট করেছেন।" });
-            router.push('/'); // Navigate to home after logout to refresh state
+            router.push('/');
         } catch (error) {
             toast({ title: "ত্রুটি", description: "লগ আউট করা যায়নি।", variant: "destructive" });
         }
@@ -472,7 +484,7 @@ export default function Home() {
   const assignedMembers = new Set(Object.values(dutyRoster).flatMap(day => day.members));
   const unassignedMembers = allMembers.filter(member => !assignedMembers.has(member.name));
 
-  if (!isDataLoaded) {
+  if (authLoading || !isDataLoaded) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
           <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
@@ -507,7 +519,7 @@ export default function Home() {
                     আজকের তালিকা পাঠান
                 </Button>
               )}
-               {user ? (
+               {user && isAdmin ? (
                     <Button variant="destructive" onClick={handleLogout}>
                         <LogOut className="mr-2 h-4 w-4" />
                         লগ আউট
@@ -585,3 +597,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
