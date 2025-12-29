@@ -2,37 +2,51 @@
 "use server";
 
 import { revalidatePath } from 'next/cache';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, writeBatch as adminWriteBatch } from 'firebase-admin/firestore';
+import { initializeApp, getApps, cert, App } from 'firebase-admin/app';
+import { getAuth, Auth } from 'firebase-admin/auth';
+import { getFirestore, Firestore } from 'firebase-admin/firestore';
 
-let adminAuth: ReturnType<typeof getAuth> | null = null;
-let adminDb: ReturnType<typeof getFirestore> | null = null;
+let adminApp: App | null = null;
+let adminAuth: Auth | null = null;
+let adminDb: Firestore | null = null;
 
-try {
-  const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
-    ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
-    : null;
+function initializeAdminSDK() {
+  if (adminApp) {
+    return { adminAuth, adminDb };
+  }
 
-  if (serviceAccount) {
-    const adminApp = getApps().length
-      ? getApps()[0]
-      : initializeApp({
-          credential: cert(serviceAccount),
+  try {
+    const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    if (!serviceAccountString) {
+      throw new Error("Firebase Service Account Key is not found in environment variables. Admin actions will be disabled.");
+    }
+    
+    const serviceAccount = JSON.parse(serviceAccountString);
+
+    if (getApps().length) {
+        adminApp = getApps()[0];
+    } else {
+        adminApp = initializeApp({
+            credential: cert(serviceAccount),
         });
+    }
     
     adminAuth = getAuth(adminApp);
     adminDb = getFirestore(adminApp);
-  } else {
-    console.error("Firebase Service Account Key is not found in environment variables. Admin actions will be disabled.");
-  }
-} catch (error: any) {
+    
+    return { adminAuth, adminDb };
+
+  } catch (error: any) {
     console.error("Failed to initialize Firebase Admin SDK:", error.message);
     adminAuth = null;
     adminDb = null;
+    return { adminAuth, adminDb };
+  }
 }
 
+
 export async function clearAbsenceHistory() {
+    const { adminDb } = initializeAdminSDK();
     if (!adminDb) {
         return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি।" };
     }
@@ -61,8 +75,9 @@ export async function clearAbsenceHistory() {
 
 
 export async function createAdminUser(userData: {name: string, email: string, password: string}) {
+    const { adminAuth, adminDb } = initializeAdminSDK();
     if (!adminAuth || !adminDb) {
-        return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি।" };
+        return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি। সার্ভিস অ্যাকাউন্ট কী সেট করা আছে কিনা তা পরীক্ষা করুন।" };
     }
     try {
         const userRecord = await adminAuth.createUser({
@@ -92,6 +107,7 @@ export async function createAdminUser(userData: {name: string, email: string, pa
 
 
 export async function deleteAdminUser(uid: string) {
+    const { adminAuth, adminDb } = initializeAdminSDK();
     if (!adminAuth || !adminDb) {
         return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি।" };
     }
@@ -111,12 +127,13 @@ export async function deleteAdminUser(uid: string) {
 }
 
 async function logAction(user: { email: string | null | undefined; } | null, action: string, details: string) {
-    if (!adminDb) {
+    const { adminDb: db } = initializeAdminSDK();
+    if (!db) {
         console.error('Error logging action: Admin DB not initialized.');
         return;
     }
     try {
-        await adminDb.collection('logs').add({
+        await db.collection('logs').add({
             adminEmail: user?.email || 'Unknown Admin',
             action: action,
             details: details,
