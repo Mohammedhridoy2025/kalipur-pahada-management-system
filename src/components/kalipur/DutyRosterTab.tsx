@@ -33,6 +33,17 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Download, FilePenLine, Trash2, UserX, Crown, ShieldX, FileText } from "lucide-react";
 import Image from 'next/image';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const LeaderBadge = () => (
   <span style={{ color: 'hsl(142.1, 76.2%, 40%)', fontWeight: 'bold', fontSize: '0.9em', verticalAlign: 'middle', marginLeft: '0.5rem' }}>
@@ -342,9 +353,27 @@ export function DutyRosterTab({
                                       <Button variant="outline" size="sm" onClick={() => member && onOpenEditDialog(member.id)}>
                                           <FilePenLine className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">এডিট</span>
                                       </Button>
-                                      <Button variant="destructive" size="sm" onClick={() => onChangeDuty(memberName, day, "remove")}>
-                                          <Trash2 className="h-4 w-4 md:mr-2"/>  <span className="hidden md:inline">মুছুন</span>
-                                      </Button>
+                                      <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                          <Button variant="destructive" size="sm">
+                                            <Trash2 className="h-4 w-4 md:mr-2" /> <span className="hidden md:inline">মুছুন</span>
+                                          </Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                          <AlertDialogHeader>
+                                            <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                              আপনি কি সত্যিই সদস্য "{memberName}"-কে এই দিনের ডিউটি থেকে সরাতে চান?
+                                            </AlertDialogDescription>
+                                          </AlertDialogHeader>
+                                          <AlertDialogFooter>
+                                            <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => onChangeDuty(memberName, day, "remove")}>
+                                              হ্যাঁ, সরান
+                                            </AlertDialogAction>
+                                          </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                      </AlertDialog>
                                       <Button variant="secondary" size="sm" onClick={() => onMarkAbsent(memberName, day)}>
                                           <UserX className="h-4 w-4 md:mr-2" /> <span className="hidden md:inline">অনুপস্থিত</span>
                                       </Button>
