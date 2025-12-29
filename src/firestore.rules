@@ -11,20 +11,25 @@ service cloud.firestore {
     
     // Helper function to check if the requesting user is a SUPER admin.
     function isSuperAdmin() {
-      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isSuperAdmin == true;
+      // Allow kawsirkobir@gmail.com to be super admin implicitly
+      if (request.auth.token.email == 'kawsirkobir@gmail.com') {
+        return true;
+      }
+      let adminDoc = get(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return adminDoc.data.isSuperAdmin == true;
     }
 
     // Rules for the 'admins' collection
     match /admins/{userId} {
-      // Only super admins can read the full list of admins.
+      // Super admins can see the list of all admins.
       allow list: if isSuperAdmin();
       // Admins can read their own document, and super admins can read any.
       allow get: if request.auth.uid == userId || isSuperAdmin();
-      // Only super admins can create or delete other admin documents.
-      allow create, delete: if isSuperAdmin();
-      // An admin can update their own info, but cannot make themselves a super admin.
-      // A super admin can update anyone.
-      allow update: if (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isSuperAdmin'])) || isSuperAdmin();
+      
+      // Writes are handled by server-side actions (Admin SDK), so client-side writes are denied.
+      // Super admins can update their own profile, but not change their role.
+      allow update: if request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isSuperAdmin', 'isAdmin']);
+      allow create, delete: if false; 
     }
 
     // Rules for the 'members' collection
@@ -51,6 +56,7 @@ service cloud.firestore {
         allow create: if isAdmin();
         // Only super admins can delete absence records.
         allow delete: if isSuperAdmin();
+        allow update: if false;
     }
 
     // Rules for the 'logs' collection

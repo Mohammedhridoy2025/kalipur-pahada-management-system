@@ -29,7 +29,6 @@ function initializeAdminSDK() {
       throw new Error("Firebase Service Account Key is not found in environment variables. Admin actions will be disabled.");
     }
     
-    // The string might be wrapped in single quotes, remove them.
     const cleanedServiceAccountString = serviceAccountString.replace(/^'|'$/g, '');
     const serviceAccount = JSON.parse(cleanedServiceAccountString);
 
@@ -96,10 +95,10 @@ export async function createAdminUser(userData: {name: string, email: string, pa
         });
 
         await adminDb.collection('admins').doc(userRecord.uid).set({
-            isAdmin: true,
-            isSuperAdmin: false,
             name: userData.name,
             email: userData.email,
+            isAdmin: true,
+            isSuperAdmin: false,
         });
 
         revalidatePath('/');
@@ -131,7 +130,7 @@ export async function deleteAdminUser(uid: string) {
     }
 }
 
-async function logAction(user: { email: string | null | undefined; } | null, action: string, details: string) {
+export async function logSuperAdminAction(userEmail: string | null, action: string, details: string) {
     const { adminDb: db } = initializeAdminSDK();
     if (!db) {
         console.error('Error logging action: Admin DB not initialized.');
@@ -139,7 +138,7 @@ async function logAction(user: { email: string | null | undefined; } | null, act
     }
     try {
         await db.collection('logs').add({
-            adminEmail: user?.email || 'Unknown Admin',
+            adminEmail: userEmail || 'Unknown Admin',
             action: action,
             details: details,
             timestamp: new Date(),
@@ -147,8 +146,4 @@ async function logAction(user: { email: string | null | undefined; } | null, act
     } catch (error) {
         console.error('Error logging action:', error);
     }
-}
-
-export async function logSuperAdminAction(userEmail: string | null, action: string, details: string) {
-    await logAction({ email: userEmail }, action, details);
 }
