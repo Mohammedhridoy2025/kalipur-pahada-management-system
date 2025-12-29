@@ -4,36 +4,58 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check if a user is an admin by verifying their UID
-    // exists in the 'admins' collection.
+    // Helper function to check if the requesting user is an admin.
     function isAdmin() {
       return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
+    
+    // Helper function to check if the requesting user is a SUPER admin.
+    function isSuperAdmin() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isSuperAdmin == true;
+    }
 
-    // Public collections: Allow anyone to read, but only admins to write.
-    // This covers members list, roster, and absence reports.
+    // Rules for the 'admins' collection
+    match /admins/{userId} {
+      // Only super admins can read the full list of admins.
+      allow list: if isSuperAdmin();
+      // Admins can read their own document, and super admins can read any.
+      allow get: if request.auth.uid == userId || isSuperAdmin();
+      // Only super admins can create or delete other admin documents.
+      allow create, delete: if isSuperAdmin();
+      // An admin can update their own info, but cannot make themselves a super admin.
+      // A super admin can update anyone.
+      allow update: if (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isSuperAdmin'])) || isSuperAdmin();
+    }
+
+    // Rules for the 'members' collection
     match /members/{memberId} {
+      // Anyone can view the list of members and individual member profiles.
       allow read: if true;
+      // Only admins can add, update, or delete members.
       allow write: if isAdmin();
     }
 
+    // Rules for the 'roster' collection
     match /roster/{day} {
+      // Anyone can view the duty roster.
       allow read: if true;
+      // Only admins can modify the roster.
       allow write: if isAdmin();
     }
     
+    // Rules for the 'absences' collection
     match /absences/{absenceId} {
-      allow read: if true;
-      allow write: if isAdmin();
+        // Anyone can read absence data (for analytics page).
+        allow read: if true;
+        // Only admins can create new absence records.
+        allow create: if isAdmin();
+        // Only super admins can delete absence records.
+        allow delete: if isSuperAdmin();
     }
 
-    // Admin-only collections: Only admins can read or write to these collections.
-    // This protects sensitive admin and log data.
-    match /admins/{adminId} {
-      allow read, write: if isAdmin();
-    }
-
+    // Rules for the 'logs' collection
     match /logs/{logId} {
+      // Only admins can access activity logs.
       allow read, write: if isAdmin();
     }
   }
