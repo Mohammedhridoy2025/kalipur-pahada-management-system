@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
-import type { Member, DutyRoster, Log, AdminUser } from "@/lib/types";
+import type { Member, DutyRoster, Log, AdminUser, DutyDay } from "@/lib/types";
 import { rosterDays } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { MembersManagementTab } from "@/components/kalipur/MembersManagementTab";
@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History, ShieldCheck } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, getDoc, orderBy } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
@@ -83,21 +83,27 @@ export default function Home() {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        try {
-            const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-            const adminDocSnap = await getDoc(adminDocRef);
-            if (adminDocSnap.exists()) {
-                const adminData = adminDocSnap.data();
-                setIsAdmin(adminData.isAdmin === true || adminData.isSuperAdmin === true);
-                setIsSuperAdmin(adminData.isSuperAdmin === true);
-            } else {
+        // Special override for the super admin
+        if (currentUser.email === 'kawsirkobir@gmail.com') {
+          setIsAdmin(true);
+          setIsSuperAdmin(true);
+        } else {
+            try {
+                const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+                const adminDocSnap = await getDoc(adminDocRef);
+                if (adminDocSnap.exists()) {
+                    const adminData = adminDocSnap.data();
+                    setIsAdmin(adminData.isAdmin === true || adminData.isSuperAdmin === true);
+                    setIsSuperAdmin(adminData.isSuperAdmin === true);
+                } else {
+                    setIsAdmin(false);
+                    setIsSuperAdmin(false);
+                }
+            } catch (error) {
+                console.error("Error checking admin status:", error);
                 setIsAdmin(false);
                 setIsSuperAdmin(false);
             }
-        } catch (error) {
-            console.error("Error checking admin status:", error);
-            setIsAdmin(false);
-            setIsSuperAdmin(false);
         }
       } else {
         setIsAdmin(false);
@@ -114,7 +120,7 @@ export default function Home() {
 
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
-    const logsCollectionRef = collection(firestore, "logs");
+    const logsCollectionRef = query(collection(firestore, "logs"), orderBy("timestamp", "desc"));
     const adminsCollectionRef = collection(firestore, "admins");
   
     const unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
@@ -150,15 +156,15 @@ export default function Home() {
         toast({ title: "রোস্টার লোড করতে ত্রুটি", description: "ডিউটি রোস্টার লোড করা যায়নি।", variant: "destructive" });
     });
     
-    const unsubLogs = onSnapshot(query(logsCollectionRef), (snapshot) => {
+    const unsubLogs = onSnapshot(logsCollectionRef, (snapshot) => {
         const logData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Log[];
         setLogs(logData);
     }, (error) => {
         console.error("Error fetching logs:", error);
     });
     
-    const unsubAdmins = onSnapshot(query(adminsCollectionRef), (snapshot) => {
-        const adminData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() })) as AdminUser[];
+    const unsubAdmins = onSnapshot(adminsCollectionRef, (snapshot) => {
+        const adminData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data(), displayName: doc.data().name })) as AdminUser[];
         setAdmins(adminData);
     }, (error) => {
         console.error("Error fetching admins:", error);
@@ -600,7 +606,7 @@ export default function Home() {
                     আজকের তালিকা পাঠান
                 </Button>
               )}
-               {user && isAdmin ? (
+               {user ? (
                     <Button variant="destructive" onClick={handleLogout}>
                         <LogOut className="mr-2 h-4 w-4" />
                         লগ আউট
@@ -698,3 +704,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
