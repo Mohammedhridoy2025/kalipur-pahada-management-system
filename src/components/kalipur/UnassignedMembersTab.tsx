@@ -28,6 +28,12 @@ import { Download, UserX } from "lucide-react";
 import Image from 'next/image';
 
 const PrintableRoster = ({ members }: { members: Member[] }) => {
+    const sortedMembers = [...members].sort((a, b) => {
+        const paraCompare = a.para.localeCompare(b.para, 'bn');
+        if (paraCompare !== 0) return paraCompare;
+        return a.name.localeCompare(b.name, 'bn');
+    });
+
     return (
         <div className="bg-white p-8 font-body flex flex-col" style={{ width: '210mm', fontFamily: "'Baloo Da 2', sans-serif" }}>
             <header className="text-center mb-6">
@@ -49,7 +55,7 @@ const PrintableRoster = ({ members }: { members: Member[] }) => {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {members.map((member, index) => (
+                        {sortedMembers.map((member, index) => (
                             <TableRow key={member.id} className={`border-b border-black last:border-b-0 ${index % 2 === 0 ? 'bg-gray-100' : 'bg-white'}`}>
                                 <TableCell className="border-r border-black text-center font-mono py-2 align-middle">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
                                 <TableCell className="border-r border-black text-center py-2 align-middle">{member.name}</TableCell>
@@ -104,6 +110,12 @@ export function UnassignedMembersTab({
         toast({ title: "ত্রুটি", description: "ছবি তৈরি করা যায়নি।", variant: "destructive" });
     }
   };
+  
+  const sortedUnassignedMembers = [...unassignedMembers].sort((a, b) => {
+    const paraCompare = a.para.localeCompare(b.para, 'bn');
+    if (paraCompare !== 0) return paraCompare;
+    return a.name.localeCompare(b.name, 'bn');
+  });
 
   return (
     <Card className="w-full">
@@ -134,8 +146,8 @@ export function UnassignedMembersTab({
                   </TableRow>
               </TableHeader>
               <TableBody>
-                  {unassignedMembers.length > 0 ? (
-                  unassignedMembers.map((member, index) => (
+                  {sortedUnassignedMembers.length > 0 ? (
+                  sortedUnassignedMembers.map((member, index) => (
                       <TableRow key={member.id}>
                           <TableCell className="font-mono">{new Intl.NumberFormat('bn-BD').format(index + 1)}</TableCell>
                           <TableCell className="font-medium">{member.name}</TableCell>

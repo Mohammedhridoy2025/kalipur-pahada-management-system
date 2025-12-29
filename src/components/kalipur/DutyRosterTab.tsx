@@ -62,8 +62,18 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
     const sortedMembers = [...members].sort((a, b) => {
         const isALeader = leaders.includes(a);
         const isBLeader = leaders.includes(b);
+
         if (isALeader && !isBLeader) return -1;
         if (!isALeader && isBLeader) return 1;
+
+        const memberA = getMemberDetails(a);
+        const memberB = getMemberDetails(b);
+
+        if (memberA?.para && memberB?.para) {
+            const paraCompare = memberA.para.localeCompare(memberB.para, 'bn');
+            if (paraCompare !== 0) return paraCompare;
+        }
+
         return a.localeCompare(b, 'bn');
     });
 
@@ -241,11 +251,21 @@ export function DutyRosterTab({
             const leaders = dutyDay.leaders || [];
 
             const sortedMembers = [...membersOnDuty].sort((a, b) => {
-              const isALeader = leaders.includes(a);
-              const isBLeader = leaders.includes(b);
-              if (isALeader && !isBLeader) return -1;
-              if (!isALeader && isBLeader) return 1;
-              return a.localeCompare(b, 'bn');
+                const isALeader = leaders.includes(a);
+                const isBLeader = leaders.includes(b);
+
+                if (isALeader && !isBLeader) return -1;
+                if (!isALeader && isBLeader) return 1;
+
+                const memberA = getMemberDetails(a);
+                const memberB = getMemberDetails(b);
+                
+                if (memberA?.para && memberB?.para) {
+                    const paraCompare = memberA.para.localeCompare(memberB.para, 'bn');
+                    if (paraCompare !== 0) return paraCompare;
+                }
+
+                return a.localeCompare(b, 'bn');
             });
             
             return (
