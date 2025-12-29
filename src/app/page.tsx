@@ -57,18 +57,26 @@ export default function Home() {
   const { toast } = useToast();
   const [isSending, startSending] = useTransition();
 
+  const masterAdmins = ['admin@gmail.com', 'kalipurgram@gmail.com'];
+
   useEffect(() => {
-    if (!auth || !firestore) return;
+    if (!auth) return;
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        try {
-            const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-            const adminDocSnap = await getDoc(adminDocRef);
-            setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
-        } catch (error) {
-            console.error("Error checking admin status:", error);
+        if (masterAdmins.includes(currentUser.email || '')) {
+            setIsAdmin(true);
+        } else if (firestore) {
+            try {
+                const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+                const adminDocSnap = await getDoc(adminDocRef);
+                setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
+            } catch (error) {
+                console.error("Error checking admin status:", error);
+                setIsAdmin(false);
+            }
+        } else {
             setIsAdmin(false);
         }
       } else {
@@ -98,9 +106,8 @@ export default function Home() {
     });
   
     const unsubRoster = onSnapshot(rosterCollectionRef, async (snapshot) => {
-        if (snapshot.empty && !isDataLoaded && isAdmin) {
+        if (snapshot.empty && isDataLoaded === false && allMembers.length === 0) {
             await initializeData();
-            return;
         }
 
         const roster: DutyRoster = {};
@@ -124,7 +131,8 @@ export default function Home() {
       unsubMembers();
       unsubRoster();
     };
-  }, [firestore, toast, isDataLoaded, isAdmin, authLoading]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firestore, toast, authLoading]);
   
   const initializeData = async () => {
       console.log("Initializing Firestore data...");
@@ -133,6 +141,7 @@ export default function Home() {
       const membersSnapshot = await getDocs(collection(firestore, "members"));
       if (!membersSnapshot.empty) {
           console.log("Data already exists. Skipping initialization.");
+          setIsDataLoaded(true);
           return;
       }
 
@@ -159,7 +168,7 @@ export default function Home() {
       
       initialMembers.forEach(member => {
           const memberRef = doc(collection(firestore, "members"));
-          batch.set(memberRef, {name: member.name, para: member.para, mobile: member.mobile, imageUrl: ""});
+          batch.set(memberRef, {name: member.name, para: member.para, mobile: member.mobile || "", imageUrl: ""});
       });
       
       rosterDays.forEach(day => {
@@ -178,6 +187,7 @@ export default function Home() {
           console.error("Error initializing data: ", e);
           toast({ title: "ত্রুটি", description: "ডাটাবেস ইনিশিয়ালাইজ করা যায়নি।", variant: "destructive"});
       }
+      setIsDataLoaded(true);
   };
 
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
@@ -597,5 +607,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
