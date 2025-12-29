@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History, ShieldCheck } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, orderBy } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, orderBy, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
@@ -79,54 +79,47 @@ export default function Home() {
 
   useEffect(() => {
     if (!auth || !firestore) return;
-
-    let adminUnsubscribe: (() => void) | undefined;
-
+  
     const authUnsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthLoading(false);
-      
-      if (adminUnsubscribe) {
-        adminUnsubscribe();
-      }
-
+  
       if (currentUser) {
-        const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-        adminUnsubscribe = onSnapshot(adminDocRef, (docSnap) => {
-          if (docSnap.exists()) {
-            const adminData = docSnap.data();
-            setIsAdmin(adminData.isAdmin === true);
-            // Super admin can be defined by the DB field OR by a hardcoded email for failsafe.
-            const isSuperAdminByField = adminData.isSuperAdmin === true;
-            const isSuperAdminByEmail = currentUser.email === 'kawsirkobir@gmail.com';
-            setIsSuperAdmin(isSuperAdminByField || isSuperAdminByEmail);
-          } else {
-            // Check for hardcoded super admin even if doc doesn't exist
-            if (currentUser.email === 'kawsirkobir@gmail.com') {
-                setIsAdmin(true); // Super admin is always an admin
-                setIsSuperAdmin(true);
+        // Immediately check if the user is the hardcoded super admin
+        if (currentUser.email === 'kawsirkobir@gmail.com') {
+          setIsAdmin(true);
+          setIsSuperAdmin(true);
+        } else {
+          // For all other users, check the database
+          const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+          const adminUnsubscribe = onSnapshot(adminDocRef, (docSnap) => {
+            if (docSnap.exists()) {
+              const adminData = docSnap.data();
+              setIsAdmin(adminData.isAdmin === true);
+              setIsSuperAdmin(adminData.isSuperAdmin === true);
             } else {
-                setIsAdmin(false);
-                setIsSuperAdmin(false);
+              // Not in admins collection, so not an admin
+              setIsAdmin(false);
+              setIsSuperAdmin(false);
             }
-          }
-        }, (error) => {
-          console.error("Error fetching admin status in real-time:", error);
-          setIsAdmin(false);
-          setIsSuperAdmin(false);
-        });
+          }, (error) => {
+            console.error("Error fetching admin status in real-time:", error);
+            setIsAdmin(false);
+            setIsSuperAdmin(false);
+          });
+  
+          // Return the cleanup function for the admin listener
+          return () => adminUnsubscribe();
+        }
       } else {
+        // No user logged in
         setIsAdmin(false);
         setIsSuperAdmin(false);
       }
     });
-
-    return () => {
-      authUnsubscribe();
-      if (adminUnsubscribe) {
-        adminUnsubscribe();
-      }
-    };
+  
+    // Return the cleanup function for the auth state listener
+    return () => authUnsubscribe();
   }, [auth, firestore]);
 
   useEffect(() => {

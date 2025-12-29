@@ -1,35 +1,62 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check if a user is an admin.
-    // An admin document must exist with their UID.
+    // Helper function to check if a user is an authenticated admin.
     function isAdmin() {
-      return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Public collections: anyone can read, only admins can write.
-    match /members/{docId} {
+    // Helper function to check if the user is the hardcoded super admin by email.
+    function isSuperAdminByEmail() {
+      return request.auth != null && request.auth.token.email == 'kawsirkobir@gmail.com';
+    }
+
+    // Helper function to check if the user is a super admin by a database field.
+    function isSuperAdminByField() {
+      return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isSuperAdmin == true;
+    }
+
+    // A user is a super admin if they are one by email OR by field.
+    function isSuperAdmin() {
+      return isSuperAdminByEmail() || isSuperAdminByField();
+    }
+
+    // Public collections can be read by anyone, but only written to by admins.
+    match /members/{memberId} {
       allow read: if true;
       allow write: if isAdmin();
     }
-    match /roster/{docId} {
+    match /roster/{day} {
       allow read: if true;
       allow write: if isAdmin();
     }
-    match /absences/{docId} {
+    match /absences/{absenceId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Admins and logs are protected collections
-    match /admins/{userId} {
-      allow read, write: if isAdmin();
-    }
-
+    // Logs can be read and written by any admin.
     match /logs/{logId} {
       allow read, write: if isAdmin();
+    }
+
+    // Admin collection has more granular rules.
+    match /admins/{userId} {
+      // Any admin can read the list of other admins.
+      allow read: if isAdmin();
+      
+      // Only a super admin can create a new admin document.
+      allow create: if isSuperAdmin();
+
+      // Only a super admin can delete another admin. An admin cannot delete themself.
+      allow delete: if isSuperAdmin() && request.auth.uid != userId;
+
+      // An admin can update their own info (e.g., name), but cannot make themself a super admin.
+      // A super admin can update any admin, including granting/revoking super admin status.
+      allow update: if (request.auth.uid == userId && !("isSuperAdmin" in request.resource.data)) || isSuperAdmin();
     }
   }
 }
