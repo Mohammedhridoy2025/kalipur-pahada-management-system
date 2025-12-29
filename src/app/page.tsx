@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History, ShieldCheck } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, getDoc, orderBy } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, orderBy } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
@@ -80,37 +80,49 @@ export default function Home() {
   useEffect(() => {
     if (!auth || !firestore) return;
 
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    let adminUnsubscribe: (() => void) | undefined;
+
+    const authUnsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setAuthLoading(false);
+      
+      // Clean up previous admin listener
+      if (adminUnsubscribe) {
+        adminUnsubscribe();
+      }
+
       if (currentUser) {
-        try {
-            const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-            const adminDocSnap = await getDoc(adminDocRef);
-            if (adminDocSnap.exists()) {
-                const adminData = adminDocSnap.data();
-                setIsAdmin(adminData.isAdmin === true);
-                setIsSuperAdmin(adminData.isSuperAdmin === true);
-            } else {
-                setIsAdmin(false);
-                setIsSuperAdmin(false);
-            }
-        } catch (error) {
-            console.error("Error checking admin status:", error);
+        const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+        adminUnsubscribe = onSnapshot(adminDocRef, (docSnap) => {
+          if (docSnap.exists()) {
+            const adminData = docSnap.data();
+            setIsAdmin(adminData.isAdmin === true);
+            setIsSuperAdmin(adminData.isSuperAdmin === true);
+          } else {
             setIsAdmin(false);
             setIsSuperAdmin(false);
-        }
+          }
+        }, (error) => {
+          console.error("Error fetching admin status in real-time:", error);
+          setIsAdmin(false);
+          setIsSuperAdmin(false);
+        });
       } else {
         setIsAdmin(false);
         setIsSuperAdmin(false);
       }
-      setAuthLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      authUnsubscribe();
+      if (adminUnsubscribe) {
+        adminUnsubscribe();
+      }
+    };
   }, [auth, firestore]);
 
   useEffect(() => {
-    if (!firestore || authLoading) return;
+    if (!firestore) return;
 
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
