@@ -11,7 +11,13 @@ let adminAuth: Auth | null = null;
 let adminDb: Firestore | null = null;
 
 function initializeAdminSDK() {
-  if (adminApp) {
+  // যদি SDK 이미 ইনিশিয়ালাইজড থাকে, তাহলে নতুন করে না করে পুরনো ইনস্ট্যান্সই ব্যবহার করুন
+  if (getApps().some(app => app.name === 'admin-app')) {
+    if (!adminApp) {
+      adminApp = getApps().find(app => app.name === 'admin-app')!;
+      adminAuth = getAuth(adminApp);
+      adminDb = getFirestore(adminApp);
+    }
     return { adminAuth, adminDb };
   }
 
@@ -23,13 +29,9 @@ function initializeAdminSDK() {
     
     const serviceAccount = JSON.parse(serviceAccountString);
 
-    if (getApps().length) {
-        adminApp = getApps()[0];
-    } else {
-        adminApp = initializeApp({
-            credential: cert(serviceAccount),
-        });
-    }
+    adminApp = initializeApp({
+        credential: cert(serviceAccount),
+    }, 'admin-app'); // একটি ইউনিক নাম দিয়ে ইনিশিয়ালাইজ করুন
     
     adminAuth = getAuth(adminApp);
     adminDb = getFirestore(adminApp);
@@ -55,6 +57,7 @@ export async function clearAbsenceHistory() {
         const snapshot = await absencesRef.get();
         
         if (snapshot.empty) {
+            revalidatePath('/analytics');
             return { success: true, message: "কোনো অনুপস্থিতির রেকর্ড পাওয়া যায়নি।" };
         }
 
