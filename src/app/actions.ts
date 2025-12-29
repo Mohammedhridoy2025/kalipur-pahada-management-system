@@ -11,14 +11,16 @@ let adminAuth: Auth | null = null;
 let adminDb: Firestore | null = null;
 
 function initializeAdminSDK() {
-  // যদি SDK 이미 ইনিশিয়ালাইজড থাকে, তাহলে নতুন করে না করে পুরনো ইনস্ট্যান্সই ব্যবহার করুন
-  if (getApps().some(app => app.name === 'admin-app')) {
-    if (!adminApp) {
-      adminApp = getApps().find(app => app.name === 'admin-app')!;
+  if (adminApp) {
+    return { adminAuth, adminDb };
+  }
+
+  const existingApp = getApps().find(app => app.name === 'admin-app');
+  if (existingApp) {
+      adminApp = existingApp;
       adminAuth = getAuth(adminApp);
       adminDb = getFirestore(adminApp);
-    }
-    return { adminAuth, adminDb };
+      return { adminAuth, adminDb };
   }
 
   try {
@@ -27,15 +29,18 @@ function initializeAdminSDK() {
       throw new Error("Firebase Service Account Key is not found in environment variables. Admin actions will be disabled.");
     }
     
-    const serviceAccount = JSON.parse(serviceAccountString);
+    // The string might be wrapped in single quotes, remove them.
+    const cleanedServiceAccountString = serviceAccountString.replace(/^'|'$/g, '');
+    const serviceAccount = JSON.parse(cleanedServiceAccountString);
 
     adminApp = initializeApp({
         credential: cert(serviceAccount),
-    }, 'admin-app'); // একটি ইউনিক নাম দিয়ে ইনিশিয়ালাইজ করুন
+    }, 'admin-app'); 
     
     adminAuth = getAuth(adminApp);
     adminDb = getFirestore(adminApp);
     
+    console.log("Firebase Admin SDK initialized successfully.");
     return { adminAuth, adminDb };
 
   } catch (error: any) {
@@ -115,10 +120,7 @@ export async function deleteAdminUser(uid: string) {
         return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি।" };
     }
     try {
-        // First, delete the user from Firebase Authentication
         await adminAuth.deleteUser(uid);
-
-        // Then, delete the user's admin record from Firestore
         await adminDb.collection('admins').doc(uid).delete();
 
         revalidatePath('/');

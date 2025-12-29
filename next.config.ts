@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
       }
     ],
   },
+  experimental: {
+    serverActions: {
+      allowedForwardedHosts: ['localhost'],
+    },
+  },
 };
 
 export default nextConfig;
