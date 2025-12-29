@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -8,11 +7,6 @@ service cloud.firestore {
     // An admin document must exist with their UID.
     function isAdmin() {
       return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
-    }
-
-    // Helper function to check if a user is a SUPER admin.
-    function isSuperAdmin() {
-      return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isSuperAdmin == true;
     }
 
     // Public collections: anyone can read, only admins can write.
@@ -29,13 +23,9 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Admins can read/write their own data and logs. Super Admins can manage other admins.
+    // Admins and logs are protected collections
     match /admins/{userId} {
-      allow read: if isAdmin();
-      // Only superAdmins can create/delete other admin documents
-      allow write: if isSuperAdmin();
-      // An admin can update their own document, but cannot make themselves a superAdmin
-      allow update: if request.auth.uid == userId && !("isSuperAdmin" in request.resource.data);
+      allow read, write: if isAdmin();
     }
 
     match /logs/{logId} {
