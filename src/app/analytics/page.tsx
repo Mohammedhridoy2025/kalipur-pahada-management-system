@@ -55,8 +55,8 @@ export default function AnalyticsPage() {
   useEffect(() => {
     if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser); // Set user regardless of whether they are an admin
       if (currentUser) {
-        setUser(currentUser);
         // Check for admin role
         if (firestore) {
           const adminDocRef = doc(firestore, 'admins', currentUser.uid);
@@ -68,7 +68,7 @@ export default function AnalyticsPage() {
           }
         }
       } else {
-        router.push('/login');
+        setIsAdmin(false);
       }
     });
     return () => unsubscribe();
@@ -105,7 +105,10 @@ export default function AnalyticsPage() {
   }, [firestore, toast]);
 
   const handleClearHistory = () => {
-    if (!isAdmin) return;
+    if (!isAdmin) {
+        toast({ title: "অনুমতি নেই", description: "শুধুমাত্র অ্যাডমিনরা এই কাজটি করতে পারবেন।", variant: "destructive" });
+        return;
+    }
     startTransition(async () => {
       const result = await clearAbsenceHistory();
       if (result.success) {
@@ -118,7 +121,7 @@ export default function AnalyticsPage() {
 
   const sortedMembers = Object.entries(absences).sort(([, a], [, b]) => b.length - a.length);
 
-  if (loading || !user) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
         <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
@@ -212,3 +215,5 @@ export default function AnalyticsPage() {
     </main>
   );
 }
+
+    

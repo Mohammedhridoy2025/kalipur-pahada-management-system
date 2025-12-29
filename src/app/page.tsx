@@ -13,7 +13,7 @@ import { UnassignedMembersTab } from "@/components/kalipur/UnassignedMembersTab"
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogOut } from "lucide-react";
+import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
@@ -71,14 +71,16 @@ export default function Home() {
           }
         }
       } else {
-        router.push('/login');
+        // User is logged out
+        setUser(null);
+        setIsAdmin(false);
       }
     });
     return () => unsubscribe();
-  }, [auth, router, firestore]);
+  }, [auth, firestore]);
 
   useEffect(() => {
-    if (!firestore || !user) return;
+    if (!firestore) return;
 
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
@@ -168,7 +170,7 @@ export default function Home() {
       unsubMembers();
       unsubRoster();
     };
-  }, [firestore, toast, isDataLoaded, user, isAdmin]);
+  }, [firestore, toast, isDataLoaded, isAdmin]);
 
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
     if (!firestore || !isAdmin) return;
@@ -468,7 +470,7 @@ export default function Home() {
         try {
             await signOut(auth);
             toast({ title: "লগ আউট", description: "আপনি সফলভাবে লগ আউট করেছেন।" });
-            router.push('/login');
+            router.push('/'); // Navigate to home after logout to refresh state
         } catch (error) {
             toast({ title: "ত্রুটি", description: "লগ আউট করা যায়নি।", variant: "destructive" });
         }
@@ -477,7 +479,7 @@ export default function Home() {
   const assignedMembers = new Set(Object.values(dutyRoster).flatMap(day => day.members));
   const unassignedMembers = allMembers.filter(member => !assignedMembers.has(member.name));
 
-  if (!user || !isDataLoaded) {
+  if (!isDataLoaded) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
           <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
@@ -498,7 +500,7 @@ export default function Home() {
             কালিপুর পাহারা ম্যানেজমেন্ট
             <Moon className="w-8 h-8 text-blue-800"/>
           </h1>
-          <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম ({isAdmin ? "অ্যাডমিন" : "ইউজার"})</p>
+          <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম ({user ? (isAdmin ? "অ্যাডমিন" : "ইউজার") : "পাবলিক"})</p>
           <div className="mt-6 flex justify-center gap-4">
               <Link href="/analytics" passHref>
                   <Button variant="outline">
@@ -512,10 +514,19 @@ export default function Home() {
                     আজকের তালিকা পাঠান
                 </Button>
               )}
-               <Button variant="destructive" onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    লগ আউট
-                </Button>
+               {user ? (
+                    <Button variant="destructive" onClick={handleLogout}>
+                        <LogOut className="mr-2 h-4 w-4" />
+                        লগ আউট
+                    </Button>
+                ) : (
+                    <Link href="/login" passHref>
+                        <Button>
+                            <LogIn className="mr-2 h-4 w-4" />
+                            অ্যাডমিন লগইন
+                        </Button>
+                    </Link>
+                )}
           </div>
         </header>
 
@@ -581,3 +592,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
