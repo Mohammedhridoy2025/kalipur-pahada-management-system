@@ -60,7 +60,11 @@ export default function Home() {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        if (firestore) {
+        // Temporary "master admin" check for easy access
+        if (currentUser.email === "admin@gmail.com") {
+          setIsAdmin(true);
+        } else if (firestore) {
+          // Standard admin check from Firestore
           const adminDocRef = doc(firestore, 'admins', currentUser.uid);
           const adminDocSnap = await getDoc(adminDocRef);
           setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin);
@@ -493,7 +497,7 @@ export default function Home() {
             কালিপুর পাহারা ম্যানেজমেন্ট
             <Moon className="w-8 h-8 text-blue-800"/>
           </h1>
-          <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম ({user ? (isAdmin ? "অ্যাডমিন" : "ইউজার") : "পাবলিক"})</p>
+          <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম ({user ? (isAdmin ? "অ্যাডমিন" : "দর্শক") : "দর্শক"})</p>
           <div className="mt-6 flex justify-center gap-4">
               <Link href="/analytics" passHref>
                   <Button variant="outline">
@@ -585,7 +589,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
-
-    
