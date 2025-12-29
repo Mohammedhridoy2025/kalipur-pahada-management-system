@@ -3,6 +3,7 @@
 import { useState, useEffect, useTransition, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from 'next/navigation';
 import type { Member, DutyRoster, DutyDay } from "@/lib/types";
 import { rosterDays } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
@@ -12,11 +13,12 @@ import { UnassignedMembersTab } from "@/components/kalipur/UnassignedMembersTab"
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX } from "lucide-react";
-import { useFirestore } from "@/firebase/provider";
+import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogOut } from "lucide-react";
+import { useFirestore, useAuth } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 
 async function sendTelegramMessage({ message, photo, caption }: { message?: string, photo?: string, caption?: string }) {
     try {
@@ -38,6 +40,10 @@ async function sendTelegramMessage({ message, photo, caption }: { message?: stri
 
 export default function Home() {
   const firestore = useFirestore();
+  const auth = useAuth();
+  const router = useRouter();
+  const [user, setUser] = useState<any>(null);
+
   const [allMembers, setAllMembers] = useState<Member[]>([]);
   const [dutyRoster, setDutyRoster] = useState<DutyRoster>({});
   const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -49,7 +55,19 @@ export default function Home() {
   const [isSending, startSending] = useTransition();
 
   useEffect(() => {
-    if (!firestore) return;
+    if (!auth) return;
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+      } else {
+        router.push('/login');
+      }
+    });
+    return () => unsubscribe();
+  }, [auth, router]);
+
+  useEffect(() => {
+    if (!firestore || !user) return;
 
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
@@ -139,7 +157,7 @@ export default function Home() {
       unsubMembers();
       unsubRoster();
     };
-  }, [firestore, toast, isDataLoaded]);
+  }, [firestore, toast, isDataLoaded, user]);
 
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
     if (!firestore) return;
@@ -433,10 +451,21 @@ export default function Home() {
     });
 }, [dutyRoster, toast]);
 
+    const handleLogout = async () => {
+        if (!auth) return;
+        try {
+            await signOut(auth);
+            toast({ title: "লগ আউট", description: "আপনি সফলভাবে লগ আউট করেছেন।" });
+            router.push('/login');
+        } catch (error) {
+            toast({ title: "ত্রুটি", description: "লগ আউট করা যায়নি।", variant: "destructive" });
+        }
+    };
+
   const assignedMembers = new Set(Object.values(dutyRoster).flatMap(day => day.members));
   const unassignedMembers = allMembers.filter(member => !assignedMembers.has(member.name));
 
-  if (!isDataLoaded) {
+  if (!user || !isDataLoaded) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
           <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
@@ -469,6 +498,10 @@ export default function Home() {
                   {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                   আজকের তালিকা পাঠান
               </Button>
+               <Button variant="destructive" onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    লগ আউট
+                </Button>
           </div>
         </header>
 
@@ -530,3 +563,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
