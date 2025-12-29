@@ -45,8 +45,10 @@ service cloud.firestore {
 
     // Admin collection has more granular rules.
     match /admins/{userId} {
-      // Any admin can read the list of other admins.
-      allow read: if isAdmin();
+      // Super admins can see the full list of admins.
+      allow list: if isSuperAdmin();
+      // Any admin can read a specific admin document (needed for role checks).
+      allow get: if isAdmin();
       
       // Only a super admin can create a new admin document.
       allow create: if isSuperAdmin();
