@@ -18,9 +18,17 @@ export type DutyRoster = {
 };
 
 export type Log = {
-  id: string;
+  id:string;
   adminEmail: string;
   action: string;
   details: string;
   timestamp: Timestamp;
 };
+
+export type AdminUser = {
+    uid: string;
+    email: string | null;
+    displayName: string | null;
+    isAdmin: boolean;
+    isSuperAdmin?: boolean;
+}

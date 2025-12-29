@@ -26,6 +26,8 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
+  const [isResetPending, startResetTransition] = useTransition();
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -54,9 +56,13 @@ export default function LoginPage() {
         router.push('/');
       } catch (error: any) {
         console.error('Login failed:', error);
+        let errorMessage = 'আপনার ইমেইল বা পাসওয়ার্ড সঠিক নয়।';
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            errorMessage = 'আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।';
+        }
         toast({
           title: 'লগইন ব্যর্থ হয়েছে',
-          description: 'আপনার ইমেইল বা পাসওয়ার্ড সঠিক নয়।',
+          description: errorMessage,
           variant: 'destructive',
         });
       }
@@ -74,7 +80,7 @@ export default function LoginPage() {
       return;
     }
     
-    startTransition(async () => {
+    startResetTransition(async () => {
         try {
             await sendPasswordResetEmail(auth, email);
             toast({
@@ -83,9 +89,13 @@ export default function LoginPage() {
             });
         } catch (error: any) {
             console.error('Password reset failed:', error);
+             let errorMessage = 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+            if (error.code === 'auth/user-not-found') {
+                errorMessage = 'এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট খুঁজে পাওয়া যায়নি।';
+            }
             toast({
                 title: 'রিসেট ব্যর্থ হয়েছে',
-                description: 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+                description: errorMessage,
                 variant: 'destructive',
             });
         }
@@ -131,18 +141,7 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <div className="flex items-center justify-between">
-                <Button
-                    type="button"
-                    variant="link"
-                    className="p-0 h-auto text-sm"
-                    onClick={handlePasswordReset}
-                    disabled={isPending}
-                >
-                    পাসওয়ার্ড ভুলে গেছেন?
-                </Button>
-              </div>
-              <Button type="submit" className="w-full" disabled={isPending}>
+              <Button type="submit" className="w-full" disabled={isPending || isResetPending}>
                 {isPending ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
@@ -150,6 +149,17 @@ export default function LoginPage() {
                 )}
                 লগইন করুন
               </Button>
+               <div className="text-center">
+                <Button
+                    type="button"
+                    variant="link"
+                    className="p-0 h-auto text-sm"
+                    onClick={handlePasswordReset}
+                    disabled={isPending || isResetPending}
+                >
+                    {isResetPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "পাসওয়ার্ড ভুলে গেছেন?"}
+                </Button>
+              </div>
             </form>
           </Form>
         </CardContent>
@@ -157,5 +167,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
-    

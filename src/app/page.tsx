@@ -4,17 +4,18 @@ import { useState, useEffect, useTransition, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from 'next/navigation';
-import type { Member, DutyRoster, DutyDay, Log } from "@/lib/types";
+import type { Member, DutyRoster, Log, AdminUser } from "@/lib/types";
 import { rosterDays } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { MembersManagementTab } from "@/components/kalipur/MembersManagementTab";
 import { DutyRosterTab } from "@/components/kalipur/DutyRosterTab";
 import { UnassignedMembersTab } from "@/components/kalipur/UnassignedMembersTab";
+import { AdminManagementTab } from "@/components/kalipur/AdminManagementTab";
 import { EditMemberDialog } from "@/components/kalipur/EditMemberDialog";
 import { LogTab } from "@/components/kalipur/LogTab";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History } from "lucide-react";
+import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History, ShieldCheck } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
@@ -40,7 +41,7 @@ async function sendTelegramMessage({ message, photo, caption }: { message?: stri
 }
 
 async function logAction(firestore: any, user: User | null, action: string, details: string) {
-    if (!firestore) return;
+    if (!firestore || !user) return;
     try {
         await addDoc(collection(firestore, 'logs'), {
             adminEmail: user?.email || 'Unknown Admin',
@@ -61,9 +62,11 @@ export default function Home() {
   
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
 
   const [allMembers, setAllMembers] = useState<Member[]>([]);
+  const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [dutyRoster, setDutyRoster] = useState<DutyRoster>({});
   const [logs, setLogs] = useState<Log[]>([]);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -83,13 +86,22 @@ export default function Home() {
         try {
             const adminDocRef = doc(firestore, 'admins', currentUser.uid);
             const adminDocSnap = await getDoc(adminDocRef);
-            setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
+            if (adminDocSnap.exists()) {
+                const adminData = adminDocSnap.data();
+                setIsAdmin(adminData.isAdmin === true || adminData.isSuperAdmin === true);
+                setIsSuperAdmin(adminData.isSuperAdmin === true);
+            } else {
+                setIsAdmin(false);
+                setIsSuperAdmin(false);
+            }
         } catch (error) {
             console.error("Error checking admin status:", error);
             setIsAdmin(false);
+            setIsSuperAdmin(false);
         }
       } else {
         setIsAdmin(false);
+        setIsSuperAdmin(false);
       }
       setAuthLoading(false);
     });
@@ -103,6 +115,7 @@ export default function Home() {
     const membersCollectionRef = collection(firestore, "members");
     const rosterCollectionRef = collection(firestore, "roster");
     const logsCollectionRef = collection(firestore, "logs");
+    const adminsCollectionRef = collection(firestore, "admins");
   
     const unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
       const members = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Member[];
@@ -143,11 +156,19 @@ export default function Home() {
     }, (error) => {
         console.error("Error fetching logs:", error);
     });
+    
+    const unsubAdmins = onSnapshot(query(adminsCollectionRef), (snapshot) => {
+        const adminData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() })) as AdminUser[];
+        setAdmins(adminData);
+    }, (error) => {
+        console.error("Error fetching admins:", error);
+    });
 
     return () => {
       unsubMembers();
       unsubRoster();
       unsubLogs();
+      unsubAdmins();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firestore, toast, authLoading]);
@@ -546,6 +567,12 @@ export default function Home() {
       </div>
     );
   }
+  
+  const getRoleText = () => {
+    if (isSuperAdmin) return "সুপার অ্যাডমিন";
+    if (isAdmin) return "অ্যাডমিন";
+    return "দর্শক";
+  }
 
   return (
     <main className="min-h-screen bg-gray-50 text-foreground p-4 md:p-6 lg:p-8 font-body">
@@ -559,7 +586,7 @@ export default function Home() {
             কালিপুর পাহারা ম্যানেজমেন্ট
             <Moon className="w-8 h-8 text-blue-800"/>
           </h1>
-          <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম ({user ? (isAdmin ? "অ্যাডমিন" : "দর্শক") : "দর্শক"})</p>
+          <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম ({getRoleText()})</p>
           <div className="mt-6 flex justify-center gap-4 flex-wrap">
               <Link href="/analytics" passHref>
                   <Button variant="outline">
@@ -590,7 +617,7 @@ export default function Home() {
         </header>
 
         <Tabs defaultValue="roster" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 max-w-4xl mx-auto h-auto md:h-12">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 max-w-5xl mx-auto h-auto">
                 <TabsTrigger value="roster" className="h-10 text-base">
                     <CalendarCheck className="mr-2" /> ডিউটি রোস্টার
                 </TabsTrigger>
@@ -603,6 +630,11 @@ export default function Home() {
                 {isAdmin && (
                   <TabsTrigger value="logs" className="h-10 text-base">
                       <History className="mr-2" /> লগ
+                  </TabsTrigger>
+                )}
+                {isSuperAdmin && (
+                  <TabsTrigger value="admin-management" className="h-10 text-base">
+                      <ShieldCheck className="mr-2" /> অ্যাডমিন ম্যানেজমেন্ট
                   </TabsTrigger>
                 )}
             </TabsList>
@@ -645,6 +677,11 @@ export default function Home() {
             {isAdmin && (
               <TabsContent value="logs" className="mt-6">
                   <LogTab logs={logs} />
+              </TabsContent>
+            )}
+            {isSuperAdmin && (
+              <TabsContent value="admin-management" className="mt-6">
+                  <AdminManagementTab admins={admins} currentUser={user} />
               </TabsContent>
             )}
         </Tabs>

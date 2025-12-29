@@ -1,37 +1,110 @@
 
 "use server";
 
-import type { Member, DutyRoster } from "@/lib/types";
-import { rosterDays } from "@/lib/data";
-import { initializeFirebase } from "@/firebase/config";
-import { getFirestore, collection, getDocs, writeBatch } from "firebase/firestore";
+import { revalidatePath } from 'next/cache';
+import { initializeApp, getApps, cert } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore, writeBatch as adminWriteBatch } from 'firebase-admin/firestore';
 
+const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
+  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
+  : null;
+
+if (!serviceAccount) {
+    console.error("Firebase Service Account Key is not found in environment variables.");
+}
+
+const adminApp = getApps().length
+  ? getApps()[0]
+  : initializeApp({
+      credential: cert(serviceAccount),
+    });
+
+const adminAuth = getAuth(adminApp);
+const adminDb = getFirestore(adminApp);
 
 export async function clearAbsenceHistory() {
     try {
-        // Warning: This initializes a new admin-like app instance.
-        // This is okay for a server action but should not be done on the client.
-        const app = initializeFirebase();
-        const db = getFirestore(app);
-
-        const absencesRef = collection(db, "absences");
-        const querySnapshot = await getDocs(absencesRef);
+        const absencesRef = adminDb.collection("absences");
+        const snapshot = await absencesRef.get();
         
-        if (querySnapshot.empty) {
+        if (snapshot.empty) {
             return { success: true, message: "কোনো অনুপস্থিতির রেকর্ড পাওয়া যায়নি।" };
         }
 
-        const batch = writeBatch(db);
-        querySnapshot.forEach(doc => {
+        const batch = adminDb.batch();
+        snapshot.docs.forEach(doc => {
             batch.delete(doc.ref);
         });
 
         await batch.commit();
-
-        return { success: true, message: `মোট ${querySnapshot.size} টি অনুপস্থিতির রেকর্ড মুছে ফেলা হয়েছে।` };
+        revalidatePath('/analytics');
+        return { success: true, message: `মোট ${snapshot.size} টি অনুপস্থিতির রেকর্ড মুছে ফেলা হয়েছে।` };
 
     } catch (error: any) {
         console.error("Error clearing absence history: ", error);
         return { success: false, error: "ইতিহাস মুছে ফেলা যায়নি: " + error.message };
     }
+}
+
+
+export async function createAdminUser(userData: {name: string, email: string, password: string}) {
+    try {
+        const userRecord = await adminAuth.createUser({
+            email: userData.email,
+            password: userData.password,
+            displayName: userData.name,
+            emailVerified: true
+        });
+
+        await adminDb.collection('admins').doc(userRecord.uid).set({
+            isAdmin: true,
+            isSuperAdmin: false,
+            name: userData.name,
+            email: userData.email,
+        });
+
+        revalidatePath('/');
+        return { success: true, uid: userRecord.uid };
+    } catch (error: any) {
+        console.error("Error creating new admin user:", error);
+        if (error.code === 'auth/email-already-exists') {
+            return { success: false, error: 'এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে।' };
+        }
+        return { success: false, error: 'নতুন অ্যাডমিন তৈরি করা যায়নি: ' + error.message };
+    }
+}
+
+
+export async function deleteAdminUser(uid: string) {
+    try {
+        // First, delete the user from Firebase Authentication
+        await adminAuth.deleteUser(uid);
+
+        // Then, delete the user's admin record from Firestore
+        await adminDb.collection('admins').doc(uid).delete();
+
+        revalidatePath('/');
+        return { success: true, message: 'অ্যাডমিনকে সফলভাবে মুছে ফেলা হয়েছে।' };
+    } catch (error: any) {
+        console.error("Error deleting admin user:", error);
+        return { success: false, error: 'অ্যাডমিনকে মোছা যায়নি: ' + error.message };
+    }
+}
+
+async function logAction(user: { email: string | null | undefined; } | null, action: string, details: string) {
+    try {
+        await adminDb.collection('logs').add({
+            adminEmail: user?.email || 'Unknown Admin',
+            action: action,
+            details: details,
+            timestamp: new Date(),
+        });
+    } catch (error) {
+        console.error('Error logging action:', error);
+    }
+}
+
+export async function logSuperAdminAction(userEmail: string | null, action: string, details: string) {
+    await logAction({ email: userEmail }, action, details);
 }

@@ -1,19 +1,20 @@
 
-import { FirebaseOptions, initializeApp } from 'firebase/app';
+import { FirebaseOptions, initializeApp, getApp, getApps } from 'firebase/app';
 
 // Your web app's Firebase configuration
 const firebaseConfig: FirebaseOptions = {
-  apiKey: "AIzaSyCKK76r_uuvL1KKqVg4njnN4H2PGykuCPY",
-  authDomain: "light-team-464517-h3.firebaseapp.com",
-  databaseURL: "https://light-team-464517-h3-default-rtdb.firebaseio.com",
-  projectId: "light-team-464517-h3",
-  storageBucket: "light-team-464517-h3.appspot.com",
-  messagingSenderId: "611083288675",
-  appId: "1:611083288675:web:9c439eb5dc99120854f856"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-
 function initializeFirebase() {
+  if (getApps().length) {
+    return getApp();
+  }
   return initializeApp(firebaseConfig);
 }
 
