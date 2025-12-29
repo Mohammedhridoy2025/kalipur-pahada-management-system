@@ -86,7 +86,6 @@ export default function Home() {
       setUser(currentUser);
       setAuthLoading(false);
       
-      // Clean up previous admin listener
       if (adminUnsubscribe) {
         adminUnsubscribe();
       }
@@ -97,10 +96,19 @@ export default function Home() {
           if (docSnap.exists()) {
             const adminData = docSnap.data();
             setIsAdmin(adminData.isAdmin === true);
-            setIsSuperAdmin(adminData.isSuperAdmin === true);
+            // Super admin can be defined by the DB field OR by a hardcoded email for failsafe.
+            const isSuperAdminByField = adminData.isSuperAdmin === true;
+            const isSuperAdminByEmail = currentUser.email === 'kawsirkobir@gmail.com';
+            setIsSuperAdmin(isSuperAdminByField || isSuperAdminByEmail);
           } else {
-            setIsAdmin(false);
-            setIsSuperAdmin(false);
+            // Check for hardcoded super admin even if doc doesn't exist
+            if (currentUser.email === 'kawsirkobir@gmail.com') {
+                setIsAdmin(true); // Super admin is always an admin
+                setIsSuperAdmin(true);
+            } else {
+                setIsAdmin(false);
+                setIsSuperAdmin(false);
+            }
           }
         }, (error) => {
           console.error("Error fetching admin status in real-time:", error);
@@ -713,3 +721,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
