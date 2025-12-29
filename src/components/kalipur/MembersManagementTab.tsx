@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -60,6 +61,7 @@ const formSchema = z.object({
 type MembersManagementTabProps = {
   allMembers: Member[];
   dutyRoster: DutyRoster;
+  isAdmin: boolean;
   onAddMember: (data: z.infer<typeof formSchema>) => void;
   onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
   onOpenEditDialog: (memberId: string) => void;
@@ -71,6 +73,7 @@ type MembersManagementTabProps = {
 export function MembersManagementTab({
   allMembers,
   dutyRoster,
+  isAdmin,
   onAddMember,
   onChangeDuty,
   onOpenEditDialog,
@@ -127,7 +130,7 @@ export function MembersManagementTab({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 flex-1 pb-4">
-        <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen} className="w-full space-y-4">
+        <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen} className="w-full space-y-4" disabled={!isAdmin}>
             <div className="flex gap-2 items-center">
                 <div className="relative w-full">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -138,12 +141,14 @@ export function MembersManagementTab({
                         className="pl-10"
                     />
                 </div>
-                <CollapsibleTrigger asChild>
-                    <Button variant="secondary" size="icon" className="shrink-0">
-                        {isFormOpen ? <Minus /> : <Plus />}
-                        <span className="sr-only">Toggle form</span>
-                    </Button>
-                </CollapsibleTrigger>
+                {isAdmin && (
+                    <CollapsibleTrigger asChild>
+                        <Button variant="secondary" size="icon" className="shrink-0">
+                            {isFormOpen ? <Minus /> : <Plus />}
+                            <span className="sr-only">Toggle form</span>
+                        </Button>
+                    </CollapsibleTrigger>
+                )}
             </div>
         
             <CollapsibleContent>
@@ -205,42 +210,48 @@ export function MembersManagementTab({
                                             <Button variant="outline" size="sm" className="flex-1" onClick={() => setSelectedMemberForIdCard(member)}>
                                                 <CaseSensitive className="mr-2 h-4 w-4"/> কার্ড
                                             </Button>
-                                            <Button variant="outline" size="sm" className="flex-1" onClick={() => onOpenEditDialog(member.id)}>
-                                                <FilePenLine className="mr-2 h-4 w-4"/> এডিট
-                                            </Button>
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                  <Button variant="destructive" size="sm" className="flex-1">
-                                                      <Trash2 className="mr-2 h-4 w-4"/> মুছুন
-                                                  </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                  <AlertDialogHeader>
-                                                    <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                    এই কাজটি ফিরিয়ে আনা যাবে না। এটি স্থায়ীভাবে সদস্য "{member.name}" এবং তাদের সমস্ত ডেটা মুছে ফেলবে।
-                                                    </AlertDialogDescription>
-                                                  </AlertDialogHeader>
-                                                  <AlertDialogFooter>
-                                                    <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => onDeleteMember(member.id, member.name)}>
-                                                      হ্যাঁ, মুছুন
-                                                    </AlertDialogAction>
-                                                  </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                              </AlertDialog>
+                                            {isAdmin && (
+                                                <>
+                                                <Button variant="outline" size="sm" className="flex-1" onClick={() => onOpenEditDialog(member.id)}>
+                                                    <FilePenLine className="mr-2 h-4 w-4"/> এডিট
+                                                </Button>
+                                                <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                    <Button variant="destructive" size="sm" className="flex-1">
+                                                        <Trash2 className="mr-2 h-4 w-4"/> মুছুন
+                                                    </Button>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                        এই কাজটি ফিরিয়ে আনা যাবে না। এটি স্থায়ীভাবে সদস্য "{member.name}" এবং তাদের সমস্ত ডেটা মুছে ফেলবে।
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => onDeleteMember(member.id, member.name)}>
+                                                        হ্যাঁ, মুছুন
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                                </>
+                                            )}
                                         </div>
-                                        <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>
-                                            <SelectTrigger className="h-9 text-sm w-full">
-                                                <SelectValue placeholder="ডিউটি পরিবর্তন"/>
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {rosterDays.filter(d => d !== dutyDay).map(day => (
-                                                    <SelectItem key={day} value={day}>{day}</SelectItem>
-                                                ))}
-                                                {dutyDay && <SelectItem value="remove">ডিউটি সরান</SelectItem>}
-                                            </SelectContent>
-                                        </Select>
+                                        {isAdmin && (
+                                            <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>
+                                                <SelectTrigger className="h-9 text-sm w-full">
+                                                    <SelectValue placeholder="ডিউটি পরিবর্তন"/>
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {rosterDays.filter(d => d !== dutyDay).map(day => (
+                                                        <SelectItem key={day} value={day}>{day}</SelectItem>
+                                                    ))}
+                                                    {dutyDay && <SelectItem value="remove">ডিউটি সরান</SelectItem>}
+                                                </SelectContent>
+                                            </Select>
+                                        )}
                                     </CardFooter>
                                 </Card>
                             );
@@ -292,42 +303,48 @@ export function MembersManagementTab({
                                                   <Button variant="outline" size="sm" onClick={() => setSelectedMemberForIdCard(member)}>
                                                     <CaseSensitive className="md:mr-2 h-4 w-4"/> <span className="hidden md:inline">কার্ড</span>
                                                   </Button>
-                                                  <Button variant="outline" size="sm" onClick={() => onOpenEditDialog(member.id)}>
-                                                      <FilePenLine className="md:mr-2 h-4 w-4"/> <span className="hidden md:inline">এডিট</span>
-                                                  </Button>
-                                                  <AlertDialog>
-                                                    <AlertDialogTrigger asChild>
-                                                      <Button variant="destructive" size="sm">
-                                                          <Trash2 className="md:mr-2 h-4 w-4"/> <span className="hidden md:inline">মুছুন</span>
-                                                      </Button>
-                                                    </AlertDialogTrigger>
-                                                    <AlertDialogContent>
-                                                      <AlertDialogHeader>
-                                                        <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                        এই কাজটি ফিরিয়ে আনা যাবে না। এটি স্থায়ীভাবে সদস্য "{member.name}" এবং তাদের সমস্ত ডেটা মুছে ফেলবে।
-                                                        </AlertDialogDescription>
-                                                      </AlertDialogHeader>
-                                                      <AlertDialogFooter>
-                                                        <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => onDeleteMember(member.id, member.name)}>
-                                                          হ্যাঁ, মুছুন
-                                                        </AlertDialogAction>
-                                                      </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                  </AlertDialog>
+                                                  {isAdmin && (
+                                                    <>
+                                                        <Button variant="outline" size="sm" onClick={() => onOpenEditDialog(member.id)}>
+                                                            <FilePenLine className="md:mr-2 h-4 w-4"/> <span className="hidden md:inline">এডিট</span>
+                                                        </Button>
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild>
+                                                            <Button variant="destructive" size="sm">
+                                                                <Trash2 className="md:mr-2 h-4 w-4"/> <span className="hidden md:inline">মুছুন</span>
+                                                            </Button>
+                                                            </AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                এই কাজটি ফিরিয়ে আনা যাবে না। এটি স্থায়ীভাবে সদস্য "{member.name}" এবং তাদের সমস্ত ডেটা মুছে ফেলবে।
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => onDeleteMember(member.id, member.name)}>
+                                                                হ্যাঁ, মুছুন
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    </>
+                                                  )}
                                                 </div>
-                                                <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>
-                                                    <SelectTrigger className="h-9 text-xs w-full md:w-[130px]">
-                                                        <SelectValue placeholder="ডিউটি পরিবর্তন"/>
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {rosterDays.filter(d => d !== dutyDay).map(day => (
-                                                            <SelectItem key={day} value={day}>{day}</SelectItem>
-                                                        ))}
-                                                        {dutyDay && <SelectItem value="remove">ডিউটি সরান</SelectItem>}
-                                                    </SelectContent>
-                                                </Select>
+                                                {isAdmin && (
+                                                    <Select onValueChange={(newDay) => { if(newDay) onChangeDuty(member.name, dutyDay, newDay)}}>
+                                                        <SelectTrigger className="h-9 text-xs w-full md:w-[130px]">
+                                                            <SelectValue placeholder="ডিউটি পরিবর্তন"/>
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {rosterDays.filter(d => d !== dutyDay).map(day => (
+                                                                <SelectItem key={day} value={day}>{day}</SelectItem>
+                                                            ))}
+                                                            {dutyDay && <SelectItem value="remove">ডিউটি সরান</SelectItem>}
+                                                        </SelectContent>
+                                                    </Select>
+                                                )}
                                             </div>
                                         </TableCell>
                                     </TableRow>
@@ -349,6 +366,7 @@ export function MembersManagementTab({
      {selectedMemberForIdCard && (
         <MemberIdCardDialog
           member={selectedMemberForIdCard}
+          isAdmin={isAdmin}
           isOpen={!!selectedMemberForIdCard}
           onOpenChange={(isOpen) => {
             if (!isOpen) {

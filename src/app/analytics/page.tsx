@@ -19,9 +19,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { useFirestore } from '@/firebase/provider';
-import { collection, onSnapshot, Timestamp } from 'firebase/firestore';
+import { useFirestore, useAuth } from '@/firebase/provider';
+import { collection, onSnapshot, Timestamp, doc, getDoc } from 'firebase/firestore';
 import { clearAbsenceHistory } from '../actions';
+import { useRouter } from 'next/navigation';
+import { onAuthStateChanged, User } from 'firebase/auth';
 
 
 type AbsenceRecord = {
@@ -40,10 +42,37 @@ type AbsenceDoc = {
 
 export default function AnalyticsPage() {
   const firestore = useFirestore();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [absences, setAbsences] = useState<Absences>({});
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!auth) return;
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+        // Check for admin role
+        if (firestore) {
+          const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+          const adminDocSnap = await getDoc(adminDocRef);
+          if (adminDocSnap.exists() && adminDocSnap.data().isAdmin) {
+            setIsAdmin(true);
+          } else {
+            setIsAdmin(false);
+          }
+        }
+      } else {
+        router.push('/login');
+      }
+    });
+    return () => unsubscribe();
+  }, [auth, router, firestore]);
 
   useEffect(() => {
     if (!firestore) return;
@@ -76,6 +105,7 @@ export default function AnalyticsPage() {
   }, [firestore, toast]);
 
   const handleClearHistory = () => {
+    if (!isAdmin) return;
     startTransition(async () => {
       const result = await clearAbsenceHistory();
       if (result.success) {
@@ -88,7 +118,7 @@ export default function AnalyticsPage() {
 
   const sortedMembers = Object.entries(absences).sort(([, a], [, b]) => b.length - a.length);
 
-  if (loading) {
+  if (loading || !user) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
         <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
@@ -121,30 +151,32 @@ export default function AnalyticsPage() {
             </div>
           ) : (
             <>
-            <div className="flex justify-end mb-4">
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" disabled={isPending}>
-                    {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />} 
-                    সকল রেকর্ড মুছুন
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                    এই কাজটি ফিরিয়ে আনা যাবে না। এটি আপনার ডাটাবেস থেকে সমস্ত অনুপস্থিতির রেকর্ড স্থায়ীভাবে মুছে ফেলবে।
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleClearHistory} disabled={isPending}>
-                      {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "হ্যাঁ, মুছুন"}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
+            {isAdmin && (
+              <div className="flex justify-end mb-4">
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" disabled={isPending}>
+                      {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />} 
+                      সকল রেকর্ড মুছুন
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>আপনি কি নিশ্চিত?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                      এই কাজটি ফিরিয়ে আনা যাবে না। এটি আপনার ডাটাবেস থেকে সমস্ত অনুপস্থিতির রেকর্ড স্থায়ীভাবে মুছে ফেলবে।
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>বাতিল করুন</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleClearHistory} disabled={isPending}>
+                        {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "হ্যাঁ, মুছুন"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            )}
             <div className="border rounded-md overflow-hidden">
                 <Table>
                 <TableHeader>

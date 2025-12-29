@@ -65,12 +65,13 @@ const PrintableRoster = ({ members }: { members: Member[] }) => {
 
 type UnassignedMembersTabProps = {
   unassignedMembers: Member[];
-  allMembers: Member[];
+  isAdmin: boolean;
   onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
 };
 
 export function UnassignedMembersTab({
   unassignedMembers,
+  isAdmin,
   onChangeDuty,
 }: UnassignedMembersTabProps) {
   const { toast } = useToast();
@@ -127,7 +128,7 @@ export function UnassignedMembersTab({
                   <TableHead>নাম</TableHead>
                   <TableHead>পাড়া</TableHead>
                   <TableHead>মোবাইল</TableHead>
-                  <TableHead className="text-right">ডিউটি দিন</TableHead>
+                  {isAdmin && <TableHead className="text-right">ডিউটি দিন</TableHead>}
                   </TableRow>
               </TableHeader>
               <TableBody>
@@ -138,23 +139,25 @@ export function UnassignedMembersTab({
                           <TableCell className="font-medium">{member.name}</TableCell>
                           <TableCell>{member.para || "N/A"}</TableCell>
                           <TableCell>{member.mobile || "-"}</TableCell>
-                          <TableCell className="text-right">
-                              <Select onValueChange={(newDay) => {if(newDay) onChangeDuty(member.name, null, newDay)}}>
-                                  <SelectTrigger className="h-9 text-xs w-full md:w-[150px]">
-                                      <SelectValue placeholder="ডিউটিতে যোগ করুন"/>
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                      {rosterDays.map(d => (
-                                          <SelectItem key={d} value={d}>{d}</SelectItem>
-                                      ))}
-                                  </SelectContent>
-                              </Select>
-                          </TableCell>
+                          {isAdmin && (
+                            <TableCell className="text-right">
+                                <Select onValueChange={(newDay) => {if(newDay) onChangeDuty(member.name, null, newDay)}}>
+                                    <SelectTrigger className="h-9 text-xs w-full md:w-[150px]">
+                                        <SelectValue placeholder="ডিউটিতে যোগ করুন"/>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {rosterDays.map(d => (
+                                            <SelectItem key={d} value={d}>{d}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </TableCell>
+                          )}
                       </TableRow>
                   ))
                   ) : (
                   <TableRow>
-                      <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
+                      <TableCell colSpan={isAdmin ? 5 : 4} className="text-center h-24 text-muted-foreground">
                       সকল সদস্যকে ডিউটি দেওয়া হয়েছে।
                       </TableCell>
                   </TableRow>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -108,8 +109,9 @@ const PrintableRoster = ({ day, members, getMemberDetails, leaders }: { day: str
 
 
 type DutyRosterTabProps = {
-  allMembers: Member[];
   dutyRoster: DutyRoster;
+  allMembers: Member[];
+  isAdmin: boolean;
   onChangeDuty: (memberName: string, oldDay: string | null, newDay: string) => void;
   onOpenEditDialog: (memberId: string) => void;
   onMarkAbsent: (memberName: string, day: string) => void;
@@ -118,8 +120,9 @@ type DutyRosterTabProps = {
 
 
 export function DutyRosterTab({
-  allMembers,
   dutyRoster,
+  allMembers,
+  isAdmin,
   onChangeDuty,
   onOpenEditDialog,
   onMarkAbsent,
@@ -293,7 +296,7 @@ export function DutyRosterTab({
                             )}
                         </TableBody>
                     </Table>
-                    {sortedMembers.length > 0 && (
+                    {isAdmin && sortedMembers.length > 0 && (
                         <div className="p-2 border-t">
                             <p className="text-sm font-semibold mb-2 px-2">সদস্য ম্যানেজমেন্ট:</p>
                             {sortedMembers.map((memberName) => {

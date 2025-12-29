@@ -18,7 +18,7 @@ import { useFirestore, useAuth } from "@/firebase/provider";
 import { collection, doc, writeBatch, getDocs, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp, query, where, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { onAuthStateChanged, signOut, User } from "firebase/auth";
 
 async function sendTelegramMessage({ message, photo, caption }: { message?: string, photo?: string, caption?: string }) {
     try {
@@ -42,7 +42,8 @@ export default function Home() {
   const firestore = useFirestore();
   const auth = useAuth();
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const [allMembers, setAllMembers] = useState<Member[]>([]);
   const [dutyRoster, setDutyRoster] = useState<DutyRoster>({});
@@ -56,15 +57,25 @@ export default function Home() {
 
   useEffect(() => {
     if (!auth) return;
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
+        // Check for admin role
+        if (firestore) {
+          const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+          const adminDocSnap = await getDoc(adminDocRef);
+          if (adminDocSnap.exists() && adminDocSnap.data().isAdmin) {
+            setIsAdmin(true);
+          } else {
+            setIsAdmin(false);
+          }
+        }
       } else {
         router.push('/login');
       }
     });
     return () => unsubscribe();
-  }, [auth, router]);
+  }, [auth, router, firestore]);
 
   useEffect(() => {
     if (!firestore || !user) return;
@@ -79,7 +90,7 @@ export default function Home() {
   
     const unsubRoster = onSnapshot(rosterCollectionRef, (snapshot) => {
         if (snapshot.empty && !isDataLoaded) {
-            initializeData();
+            if(isAdmin) initializeData();
             return;
         }
 
@@ -157,10 +168,10 @@ export default function Home() {
       unsubMembers();
       unsubRoster();
     };
-  }, [firestore, toast, isDataLoaded, user]);
+  }, [firestore, toast, isDataLoaded, user, isAdmin]);
 
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
-    if (!firestore) return;
+    if (!firestore || !isAdmin) return;
     const memberRef = doc(firestore, "members", memberId);
     try {
         await updateDoc(memberRef, { imageUrl: imageUrl || "" });
@@ -172,7 +183,7 @@ export default function Home() {
   };
 
   const handleAddMember = async (data: { name: string; para: string; mobile?: string; assignDay?: string; }) => {
-    if (!firestore) return;
+    if (!firestore || !isAdmin) return;
     if (allMembers.some(member => member.name === data.name)) {
         toast({ title: "সদস্য যোগ করা যায়নি", description: `"${data.name}" নামে একজন সদস্য ইতিমধ্যেই তালিকায় আছেন।`, variant: "destructive" });
         return;
@@ -201,6 +212,7 @@ export default function Home() {
   };
   
   const handleOpenEditDialog = (memberId: string) => {
+    if (!isAdmin) return;
     const memberToEdit = allMembers.find(m => m.id === memberId);
     if (memberToEdit) {
       setEditingMember(memberToEdit);
@@ -209,7 +221,7 @@ export default function Home() {
   };
 
   const handleUpdateMember = async (updatedMemberData: Member) => {
-    if (!firestore) return;
+    if (!firestore || !isAdmin) return;
     const memberToUpdate = allMembers.find(m => m.id === updatedMemberData.id);
     if (!memberToUpdate) return;
 
@@ -246,7 +258,7 @@ export default function Home() {
   };
 
   const handleDeleteMember = async (memberId: string, memberName: string) => {
-    if (!firestore) return;
+    if (!firestore || !isAdmin) return;
     const batch = writeBatch(firestore);
 
     const memberRef = doc(firestore, "members", memberId);
@@ -275,7 +287,7 @@ export default function Home() {
   };
 
   const handleChangeDuty = async (memberName: string, oldDay: string | null, newDay: string) => {
-    if (!firestore) return;
+    if (!firestore || !isAdmin) return;
     const batch = writeBatch(firestore);
 
     if (oldDay) {
@@ -306,7 +318,7 @@ export default function Home() {
   };
 
   const handleSetLeader = async (day: string, memberName: string) => {
-    if (!firestore) return;
+    if (!firestore || !isAdmin) return;
     const rosterRef = doc(firestore, "roster", day);
     const currentLeaders = dutyRoster[day]?.leaders || [];
 
@@ -338,7 +350,7 @@ export default function Home() {
   };
 
     const handleMarkAbsent = async (memberName: string, day: string) => {
-        if (!firestore) return;
+        if (!firestore || !isAdmin) return;
         try {
             const today = new Date();
             const todayStart = new Date(today.setHours(0, 0, 0, 0));
@@ -486,7 +498,7 @@ export default function Home() {
             কালিপুর পাহারা ম্যানেজমেন্ট
             <Moon className="w-8 h-8 text-blue-800"/>
           </h1>
-          <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম</p>
+          <p className="text-muted-foreground mt-2">গ্রাম প্রতিরক্ষা ও ম্যানেজমেন্ট সিস্টেম ({isAdmin ? "অ্যাডমিন" : "ইউজার"})</p>
           <div className="mt-6 flex justify-center gap-4">
               <Link href="/analytics" passHref>
                   <Button variant="outline">
@@ -494,10 +506,12 @@ export default function Home() {
                       অনুপস্থিতির রিপোর্ট
                   </Button>
               </Link>
-              <Button onClick={handleSendTodaysRoster} disabled={isSending}>
-                  {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                  আজকের তালিকা পাঠান
-              </Button>
+              {isAdmin && (
+                <Button onClick={handleSendTodaysRoster} disabled={isSending}>
+                    {isSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                    আজকের তালিকা পাঠান
+                </Button>
+              )}
                <Button variant="destructive" onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     লগ আউট
@@ -519,8 +533,9 @@ export default function Home() {
             </TabsList>
             <TabsContent value="roster" className="mt-6">
                 <DutyRosterTab
-                    allMembers={allMembers}
                     dutyRoster={dutyRoster}
+                    allMembers={allMembers}
+                    isAdmin={isAdmin}
                     onChangeDuty={handleChangeDuty}
                     onOpenEditDialog={handleOpenEditDialog}
                     onMarkAbsent={handleMarkAbsent}
@@ -531,6 +546,7 @@ export default function Home() {
                 <MembersManagementTab
                     allMembers={allMembers}
                     dutyRoster={dutyRoster}
+                    isAdmin={isAdmin}
                     onAddMember={handleAddMember}
                     onChangeDuty={handleChangeDuty}
                     onOpenEditDialog={handleOpenEditDialog}
@@ -547,21 +563,21 @@ export default function Home() {
             <TabsContent value="unassigned" className="mt-6">
                 <UnassignedMembersTab
                     unassignedMembers={unassignedMembers}
-                    allMembers={allMembers}
+                    isAdmin={isAdmin}
                     onChangeDuty={handleChangeDuty}
                 />
             </TabsContent>
         </Tabs>
       </div>
       
-      <EditMemberDialog 
-        isOpen={isEditDialogOpen}
-        onOpenChange={setIsEditDialogOpen}
-        member={editingMember}
-        onUpdateMember={handleUpdateMember}
-      />
+      {isAdmin && (
+        <EditMemberDialog 
+            isOpen={isEditDialogOpen}
+            onOpenChange={setIsEditDialogOpen}
+            member={editingMember}
+            onUpdateMember={handleUpdateMember}
+        />
+      )}
     </main>
   );
 }
-
-    

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRef, useState, useEffect } from "react";
@@ -19,10 +20,12 @@ export function MemberIdCard({
   member,
   onImageChange,
   initialImageUrl,
+  isAdmin,
 }: {
   member: Member;
   onImageChange: (memberId: string, imageUrl: string | null) => void;
   initialImageUrl: string | null;
+  isAdmin: boolean;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [memberImage, setMemberImage] = useState<string | null>(initialImageUrl);
@@ -43,6 +46,7 @@ export function MemberIdCard({
   }, []);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isAdmin) return;
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -80,6 +84,7 @@ export function MemberIdCard({
   };
 
   const handleRemoveImage = () => {
+    if (!isAdmin) return;
     setMemberImage(null);
     onImageChange(member.id, null);
     if(fileInputRef.current) {
@@ -164,34 +169,36 @@ export function MemberIdCard({
                   data-ai-hint="person photo"
                   unoptimized
                   />
-                  <div className="id-card-actions absolute inset-0 bg-black bg-opacity-50 flex flex-col items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-opacity">
-                  <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-white hover:bg-white/20 h-6 text-xs px-2"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
-                  >
-                      {isUploading ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                      <>
-                          <Upload className="mr-1 h-3 w-3" /> ছবি
-                      </>
-                      )}
-                  </Button>
-                  {memberImage && (
-                      <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-white hover:bg-white/20 h-6 text-xs px-2"
-                      onClick={handleRemoveImage}
-                      disabled={isUploading}
-                      >
-                      <Trash2 className="mr-1 h-3 w-3" /> মুছুন
-                      </Button>
+                  {isAdmin && (
+                    <div className="id-card-actions absolute inset-0 bg-black bg-opacity-50 flex flex-col items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-opacity">
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-white hover:bg-white/20 h-6 text-xs px-2"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                    >
+                        {isUploading ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                        <>
+                            <Upload className="mr-1 h-3 w-3" /> ছবি
+                        </>
+                        )}
+                    </Button>
+                    {memberImage && (
+                        <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-white hover:bg-white/20 h-6 text-xs px-2"
+                        onClick={handleRemoveImage}
+                        disabled={isUploading}
+                        >
+                        <Trash2 className="mr-1 h-3 w-3" /> মুছুন
+                        </Button>
+                    )}
+                    </div>
                   )}
-                  </div>
               </div>
 
               <div className="flex-1 flex flex-col justify-start pt-2">
@@ -245,7 +252,7 @@ export function MemberIdCard({
         onChange={handleImageUpload}
         className="hidden"
         accept="image/*"
-        disabled={isUploading}
+        disabled={isUploading || !isAdmin}
       />
 
       <div className="mt-4 flex justify-center">
