@@ -93,7 +93,8 @@ export default function Home() {
                 const adminDocSnap = await getDoc(adminDocRef);
                 if (adminDocSnap.exists()) {
                     const adminData = adminDocSnap.data();
-                    setIsAdmin(adminData.isAdmin === true || adminData.isSuperAdmin === true);
+                    const userIsAdmin = adminData.isAdmin === true || adminData.isSuperAdmin === true;
+                    setIsAdmin(userIsAdmin);
                     setIsSuperAdmin(adminData.isSuperAdmin === true);
                 } else {
                     setIsAdmin(false);
@@ -135,7 +136,7 @@ export default function Home() {
     });
   
     const unsubRoster = onSnapshot(rosterCollectionRef, async (snapshot) => {
-        if (snapshot.empty && isDataLoaded === false && allMembers.length === 0) {
+        if (snapshot.empty && isDataLoaded === false && allMembers.length === 0 && isAdmin) {
             await initializeData();
         }
 
@@ -156,32 +157,39 @@ export default function Home() {
         toast({ title: "রোস্টার লোড করতে ত্রুটি", description: "ডিউটি রোস্টার লোড করা যায়নি।", variant: "destructive" });
     });
     
-    const unsubLogs = onSnapshot(logsCollectionRef, (snapshot) => {
-        const logData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Log[];
-        setLogs(logData);
-    }, (error) => {
-        console.error("Error fetching logs:", error);
-    });
-    
-    const unsubAdmins = onSnapshot(adminsCollectionRef, (snapshot) => {
-        const adminData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data(), displayName: doc.data().name })) as AdminUser[];
-        setAdmins(adminData);
-    }, (error) => {
-        console.error("Error fetching admins:", error);
-    });
+    let unsubLogs: (() => void) | undefined;
+    if (isAdmin) {
+      unsubLogs = onSnapshot(logsCollectionRef, (snapshot) => {
+          const logData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Log[];
+          setLogs(logData);
+      }, (error) => {
+          console.error("Error fetching logs:", error);
+      });
+    }
+
+    let unsubAdmins: (() => void) | undefined;
+    if (isSuperAdmin) {
+       unsubAdmins = onSnapshot(adminsCollectionRef, (snapshot) => {
+          const adminData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data(), displayName: doc.data().name })) as AdminUser[];
+          setAdmins(adminData);
+      }, (error) => {
+          console.error("Error fetching admins:", error);
+      });
+    }
+
 
     return () => {
       unsubMembers();
       unsubRoster();
-      unsubLogs();
-      unsubAdmins();
+      if (unsubLogs) unsubLogs();
+      if (unsubAdmins) unsubAdmins();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firestore, toast, authLoading]);
+  }, [firestore, toast, authLoading, isAdmin, isSuperAdmin]);
   
   const initializeData = async () => {
       console.log("Initializing Firestore data...");
-      if (!firestore) return;
+      if (!firestore || !isAdmin) return;
       
       const membersSnapshot = await getDocs(collection(firestore, "members"));
       if (!membersSnapshot.empty) {
@@ -704,5 +712,3 @@ export default function Home() {
     </main>
   );
 }
-
-    

@@ -55,6 +55,10 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
 
   const handleDeleteAdmin = (admin: AdminUser) => {
     startTransition(async () => {
+      if (!admin.uid) {
+        toast({ title: "ত্রুটি", description: "অ্যাডমিনের আইডি পাওয়া যায়নি।", variant: "destructive" });
+        return;
+      }
       const result = await deleteAdminUser(admin.uid);
       if (result.success) {
         await logSuperAdminAction(currentUser?.email || null, 'অ্যাডমিন মুছে ফেলা', `অ্যাডমিন "${admin.displayName || admin.email}" কে সিস্টেম থেকে মুছে ফেলা হয়েছে।`);
@@ -120,7 +124,7 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
                   <TableCell className="font-medium">{admin.displayName || admin.name || "N/A"}</TableCell>
                   <TableCell>{admin.email}</TableCell>
                   <TableCell>
-                    {admin.isSuperAdmin ? (
+                    {admin.isSuperAdmin || admin.email === 'kawsirkobir@gmail.com' ? (
                       <span className="font-bold text-green-600">সুপার অ্যাডমিন</span>
                     ) : (
                       <span className="text-blue-600">অ্যাডমিন</span>
@@ -128,7 +132,7 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
                   </TableCell>
                   <TableCell className="text-right">
                     {/* A super admin cannot delete themselves or other super admins */}
-                    {!admin.isSuperAdmin && currentUser?.uid !== admin.uid && (
+                    {!(admin.isSuperAdmin || admin.email === 'kawsirkobir@gmail.com') && currentUser?.uid !== admin.uid && (
                        <AlertDialog>
                         <AlertDialogTrigger asChild>
                            <Button variant="destructive" size="sm" disabled={isPending}>

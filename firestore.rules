@@ -38,10 +38,5 @@ service cloud.firestore {
     match /logs/{logId} {
       allow read, write: if isAdmin();
     }
-
-    // Default deny all other collections/paths
-    match /{document=**} {
-      allow read, write: if false;
-    }
   }
 }

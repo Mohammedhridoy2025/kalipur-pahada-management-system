@@ -51,7 +51,17 @@ export function MemberIdCard({
     if (!file) return;
 
     setIsUploading(true);
-    const apiKey = "29d33f4e87a0b164eef70040cc4b955a";
+    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
+    if (!apiKey) {
+      toast({
+        title: "API কী সেট করা নেই",
+        description: "ছবি আপলোড করার জন্য ImgBB API কী প্রয়োজন।",
+        variant: "destructive",
+      });
+      setIsUploading(false);
+      return;
+    }
+    
     const formData = new FormData();
     formData.append("image", file);
 
@@ -137,6 +147,7 @@ export function MemberIdCard({
             width={80}
             height={80}
             className="opacity-10"
+            unoptimized
           />
         </div>
 

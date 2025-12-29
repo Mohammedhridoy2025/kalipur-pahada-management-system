@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams } from 'next/navigation';
@@ -7,8 +8,7 @@ import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Shield, MapPin, Phone, Hash, CalendarCheck, Loader2 } from 'lucide-react';
 import { useFirestore } from '@/firebase/provider';
-import { doc, getDoc, collection, onSnapshot } from 'firebase/firestore';
-import { rosterDays } from '@/lib/data';
+import { doc, getDoc, collection, onSnapshot, query, where } from 'firebase/firestore';
 
 export default function MemberProfilePage() {
   const firestore = useFirestore();
@@ -19,43 +19,56 @@ export default function MemberProfilePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (id && firestore) {
-      const memberRef = doc(firestore, 'members', id);
-      
-      const unsubMember = onSnapshot(memberRef, (docSnap) => {
-        if (docSnap.exists()) {
-          const memberData = { id: docSnap.id, ...docSnap.data() } as Member;
-          setMember(memberData);
-
-          // Once member data is fetched, listen for roster changes
-          const rosterRef = collection(firestore, 'roster');
-          const unsubRoster = onSnapshot(rosterRef, (rosterSnap) => {
-            let dayFound = null;
-            for (const rosterDoc of rosterSnap.docs) {
-              const dutyDay = rosterDoc.id;
-              const membersOnDuty = rosterDoc.data().members as string[];
-              if (membersOnDuty?.includes(memberData.name)) {
-                dayFound = dutyDay;
-                break;
-              }
-            }
-            setDutyDay(dayFound);
-            setLoading(false);
-          });
-          return unsubRoster; // This will be called by the parent unsub function
-
-        } else {
-          console.log("No such member!");
-          setMember(null);
-          setLoading(false);
-        }
-      }, (error) => {
-        console.error("Error fetching member:", error);
-        setLoading(false);
-      });
-
-      return () => unsubMember();
+    if (!id || !firestore) {
+      setLoading(false);
+      return;
     }
+
+    let unsubMember: (() => void) | undefined;
+    let unsubRoster: (() => void) | undefined;
+
+    const memberRef = doc(firestore, 'members', id);
+    
+    unsubMember = onSnapshot(memberRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const memberData = { id: docSnap.id, ...docSnap.data() } as Member;
+        setMember(memberData);
+        
+        // Unsubscribe from previous roster listener if it exists
+        if (unsubRoster) unsubRoster();
+
+        const rosterQuery = query(
+            collection(firestore, 'roster'),
+            where('members', 'array-contains', memberData.name)
+        );
+
+        unsubRoster = onSnapshot(rosterQuery, (rosterSnap) => {
+            if (!rosterSnap.empty) {
+                const rosterDoc = rosterSnap.docs[0];
+                setDutyDay(rosterDoc.id);
+            } else {
+                setDutyDay(null);
+            }
+            setLoading(false);
+        }, (error) => {
+            console.error("Error fetching roster for member:", error);
+            setLoading(false);
+        });
+
+      } else {
+        console.log("No such member!");
+        setMember(null);
+        setLoading(false);
+      }
+    }, (error) => {
+      console.error("Error fetching member:", error);
+      setLoading(false);
+    });
+
+    return () => {
+      if (unsubMember) unsubMember();
+      if (unsubRoster) unsubRoster();
+    };
   }, [id, firestore]);
 
   if (loading) {
@@ -104,7 +117,7 @@ export default function MemberProfilePage() {
           <div className="space-y-3 pt-4 border-t">
             <div className="flex items-center gap-4 text-gray-700">
               <Hash className="w-5 h-5 text-blue-700"/>
-              <p><span className="font-semibold">সদস্য আইডি:</span> {member.id}</p>
+              <p><span className="font-semibold">সদস্য আইডি:</span> {member.id.substring(0, 10)}</p>
             </div>
             <div className="flex items-center gap-4 text-gray-700">
               <MapPin className="w-5 h-5 text-blue-700"/>
