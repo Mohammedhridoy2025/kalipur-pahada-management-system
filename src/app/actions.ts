@@ -6,24 +6,36 @@ import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, writeBatch as adminWriteBatch } from 'firebase-admin/firestore';
 
-const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
-  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
-  : null;
+let adminAuth: ReturnType<typeof getAuth> | null = null;
+let adminDb: ReturnType<typeof getFirestore> | null = null;
 
-if (!serviceAccount) {
-    console.error("Firebase Service Account Key is not found in environment variables.");
+try {
+  const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
+    ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
+    : null;
+
+  if (serviceAccount) {
+    const adminApp = getApps().length
+      ? getApps()[0]
+      : initializeApp({
+          credential: cert(serviceAccount),
+        });
+    
+    adminAuth = getAuth(adminApp);
+    adminDb = getFirestore(adminApp);
+  } else {
+    console.error("Firebase Service Account Key is not found in environment variables. Admin actions will be disabled.");
+  }
+} catch (error: any) {
+    console.error("Failed to initialize Firebase Admin SDK:", error.message);
+    adminAuth = null;
+    adminDb = null;
 }
 
-const adminApp = getApps().length
-  ? getApps()[0]
-  : initializeApp({
-      credential: cert(serviceAccount),
-    });
-
-const adminAuth = getAuth(adminApp);
-const adminDb = getFirestore(adminApp);
-
 export async function clearAbsenceHistory() {
+    if (!adminDb) {
+        return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি।" };
+    }
     try {
         const absencesRef = adminDb.collection("absences");
         const snapshot = await absencesRef.get();
@@ -49,6 +61,9 @@ export async function clearAbsenceHistory() {
 
 
 export async function createAdminUser(userData: {name: string, email: string, password: string}) {
+    if (!adminAuth || !adminDb) {
+        return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি।" };
+    }
     try {
         const userRecord = await adminAuth.createUser({
             email: userData.email,
@@ -77,6 +92,9 @@ export async function createAdminUser(userData: {name: string, email: string, pa
 
 
 export async function deleteAdminUser(uid: string) {
+    if (!adminAuth || !adminDb) {
+        return { success: false, error: "অ্যাডমিন সিস্টেম সঠিকভাবে লোড হয়নি।" };
+    }
     try {
         // First, delete the user from Firebase Authentication
         await adminAuth.deleteUser(uid);
@@ -93,6 +111,10 @@ export async function deleteAdminUser(uid: string) {
 }
 
 async function logAction(user: { email: string | null | undefined; } | null, action: string, details: string) {
+    if (!adminDb) {
+        console.error('Error logging action: Admin DB not initialized.');
+        return;
+    }
     try {
         await adminDb.collection('logs').add({
             adminEmail: user?.email || 'Unknown Admin',
