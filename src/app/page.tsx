@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History, ShieldCheck } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, orderBy, getDoc } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, orderBy, getDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
@@ -79,34 +79,37 @@ export default function Home() {
     useEffect(() => {
         if (!auth || !firestore) return;
 
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             setUser(currentUser);
-            setAuthLoading(false);
-
             if (currentUser) {
                 const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-                const unsubAdmin = onSnapshot(adminDocRef, (docSnap) => {
-                    setIsAdmin(docSnap.exists());
-                }, (error) => {
+                try {
+                    const adminDocSnap = await getDoc(adminDocRef);
+                    setIsAdmin(adminDocSnap.exists());
+                } catch (error) {
                     console.error("Error fetching admin status:", error);
                     setIsAdmin(false);
-                });
-                return () => unsubAdmin();
+                }
             } else {
                 setIsAdmin(false);
             }
+            setAuthLoading(false);
         });
 
         return () => unsubscribe();
     }, [auth, firestore]);
 
   useEffect(() => {
+    if (authLoading) return; // Wait until auth state is resolved
     if (!firestore) return;
 
-    const membersCollectionRef = collection(firestore, "members");
-    const rosterCollectionRef = collection(firestore, "roster");
+    let unsubMembers: (() => void) | undefined;
+    let unsubRoster: (() => void) | undefined;
+    let unsubLogs: (() => void) | undefined;
+    let unsubAdmins: (() => void) | undefined;
     
-    const unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
+    const membersCollectionRef = collection(firestore, "members");
+    unsubMembers = onSnapshot(membersCollectionRef, (snapshot) => {
       const members = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Member[];
       setAllMembers(members.sort((a, b) => a.name.localeCompare(b.name, 'bn')));
       if(!isDataLoaded) setIsDataLoaded(true);
@@ -115,7 +118,8 @@ export default function Home() {
         toast({ title: "সদস্য লোড করতে ত্রুটি", description: "সদস্যদের তালিকা লোড করা যায়নি।", variant: "destructive" });
     });
   
-    const unsubRoster = onSnapshot(rosterCollectionRef, async (snapshot) => {
+    const rosterCollectionRef = collection(firestore, "roster");
+    unsubRoster = onSnapshot(rosterCollectionRef, async (snapshot) => {
         const roster: DutyRoster = {};
         snapshot.docs.forEach(doc => {
             const data = doc.data();
@@ -125,20 +129,11 @@ export default function Home() {
             };
         });
         setDutyRoster(roster);
-
-        // Run initialization only if roster is empty and user is an admin
-        if (snapshot.empty && isAdmin && !isDataLoaded) {
-            await initializeData();
-        }
-
         if(!isDataLoaded) setIsDataLoaded(true);
     }, (error) => {
         console.error("Error fetching roster:", error);
         toast({ title: "রোস্টার লোড করতে ত্রুটি", description: "ডিউটি রোস্টার লোড করা যায়নি।", variant: "destructive" });
     });
-    
-    let unsubLogs: (() => void) | undefined;
-    let unsubAdmins: (() => void) | undefined;
     
     if (isAdmin) {
       const logsCollectionRef = query(collection(firestore, "logs"), orderBy("timestamp", "desc"));
@@ -160,66 +155,13 @@ export default function Home() {
 
 
     return () => {
-      unsubMembers();
-      unsubRoster();
+      if(unsubMembers) unsubMembers();
+      if(unsubRoster) unsubRoster();
       if (unsubLogs) unsubLogs();
       if (unsubAdmins) unsubAdmins();
     };
-  }, [firestore, toast, authLoading, isAdmin, isDataLoaded]);
+  }, [firestore, toast, authLoading, isAdmin]);
   
-  const initializeData = async () => {
-      console.log("Initializing Firestore data...");
-      if (!firestore || !isAdmin) return;
-      
-      const membersSnapshot = await getDocs(collection(firestore, "members"));
-      if (!membersSnapshot.empty) {
-          console.log("Data already exists. Skipping initialization.");
-          return;
-      }
-
-      const batch = writeBatch(firestore);
-
-      let initialMembers: Member[] = [];
-      let memberNameMap = new Map<string, Member>();
-      let initialRosterData: { [key: string]: string[] } = {};
-
-      initialFileData.forEach(dayRoster => {
-          initialRosterData[dayRoster.day] = [];
-          dayRoster.data.forEach(memberData => {
-              const cleanedName = memberData.name.replace(/\s+/g, ' ').trim();
-              if (!memberNameMap.has(cleanedName) && cleanedName) {
-                  const newMember: Member = { ...memberData, name: cleanedName, id: "" };
-                  initialMembers.push(newMember);
-                  memberNameMap.set(cleanedName, newMember);
-              }
-              if(cleanedName) {
-                  initialRosterData[dayRoster.day].push(cleanedName);
-              }
-          });
-      });
-      
-      initialMembers.forEach(member => {
-          const memberRef = doc(collection(firestore, "members"));
-          batch.set(memberRef, {name: member.name, para: member.para, mobile: member.mobile || "", imageUrl: ""});
-      });
-      
-      rosterDays.forEach(day => {
-          const rosterRef = doc(firestore, "roster", day);
-          const dutyDay: DutyDay = {
-              members: initialRosterData[day] || [],
-              leaders: [],
-          };
-          batch.set(rosterRef, dutyDay);
-      });
-
-      try {
-          await batch.commit();
-          toast({ title: "সফল", description: "ডাটাবেস সফলভাবে ইনিশিয়ালাইজ করা হয়েছে।" });
-      } catch (e) {
-          console.error("Error initializing data: ", e);
-          toast({ title: "ত্রুটি", description: "ডাটাবেস ইনিশিয়ালাইজ করা যায়নি।", variant: "destructive"});
-      }
-  };
 
   const handleImageChange = async (memberId: string, imageUrl: string | null) => {
     if (!firestore || !isAdmin) return;
@@ -252,8 +194,7 @@ export default function Home() {
 
     if (assignDay && assignDay !== "none") {
         const rosterRef = doc(firestore, "roster", assignDay);
-        const updatedMembers = [...(dutyRoster[assignDay]?.members || []), data.name].sort((a, b) => a.localeCompare(b, 'bn'));
-        batch.update(rosterRef, { members: updatedMembers });
+        batch.update(rosterRef, { members: arrayUnion(data.name) });
     }
     
     try {
@@ -293,13 +234,21 @@ export default function Home() {
         rosterDays.forEach(day => {
             const dutyDay = dutyRoster[day];
             if (dutyDay && dutyDay.members.includes(oldName)) {
-                const updatedMembers = dutyDay.members.map(name => name === oldName ? newName : name).sort((a, b) => a.localeCompare(b, 'bn'));
-                const updatedLeaders = (dutyDay.leaders || []).map(name => name === oldName ? newName : name);
-                
                 const rosterRef = doc(firestore, "roster", day);
-                const updatePayload: Partial<DutyDay> = { members: updatedMembers, leaders: updatedLeaders };
                 
+                const updatePayload: any = { 
+                    members: arrayRemove(oldName)
+                };
+                 if (dutyDay.leaders && dutyDay.leaders.includes(oldName)) {
+                    updatePayload.leaders = arrayRemove(oldName);
+                }
+
                 batch.update(rosterRef, updatePayload);
+                batch.update(rosterRef, { members: arrayUnion(newName) });
+
+                if (dutyDay.leaders && dutyDay.leaders.includes(oldName)) {
+                    batch.update(rosterRef, { leaders: arrayUnion(newName) });
+                }
             }
         });
     }
@@ -331,11 +280,10 @@ export default function Home() {
     rosterDays.forEach(day => {
         const dutyDay = dutyRoster[day];
         if (dutyDay && dutyDay.members.includes(memberName)) {
-            const updatedMembers = dutyDay.members.filter(name => name !== memberName);
             const rosterRef = doc(firestore, "roster", day);
-            const updatePayload: Partial<DutyDay> = { members: updatedMembers };
+            const updatePayload: any = { members: arrayRemove(memberName) };
             if (dutyDay.leaders && dutyDay.leaders.includes(memberName)) {
-                updatePayload.leaders = dutyDay.leaders.filter(name => name !== memberName);
+                updatePayload.leaders = arrayRemove(memberName);
             }
             batch.update(rosterRef, updatePayload);
         }
@@ -357,31 +305,21 @@ export default function Home() {
     
     const batch = writeBatch(firestore);
 
-    // Remove from the old day if it exists
     if (oldDay) {
         const oldRosterRef = doc(firestore, "roster", oldDay);
         const oldDutyDay = dutyRoster[oldDay];
         if (oldDutyDay) {
-            const oldMembers = oldDutyDay.members.filter(name => name !== memberName);
-            const updatePayload: Partial<DutyDay> = { members: oldMembers };
-            // Also remove from leaders if they were a leader
+            const updatePayload: any = { members: arrayRemove(memberName) };
             if (oldDutyDay.leaders?.includes(memberName)) {
-                updatePayload.leaders = oldDutyDay.leaders.filter(leader => leader !== memberName);
+                updatePayload.leaders = arrayRemove(memberName);
             }
             batch.update(oldRosterRef, updatePayload);
         }
     }
 
-    // Add to the new day if it's not "remove"
     if (newDay !== "remove") {
         const newRosterRef = doc(firestore, "roster", newDay);
-        const newDutyDay = dutyRoster[newDay];
-        // Ensure member is not already on the new day's roster to prevent duplicates
-        const currentMembers = newDutyDay?.members || [];
-        if (!currentMembers.includes(memberName)) {
-            const newMembers = [...currentMembers, memberName].sort((a, b) => a.localeCompare(b, 'bn'));
-            batch.update(newRosterRef, { members: newMembers });
-        }
+        batch.update(newRosterRef, { members: arrayUnion(memberName) });
     }
     
     try {
@@ -403,10 +341,8 @@ export default function Home() {
     const currentLeaders = dutyRoster[day]?.leaders || [];
 
     if (currentLeaders.includes(memberName)) {
-        // Demote leader
-        const updatedLeaders = currentLeaders.filter(leader => leader !== memberName);
         try {
-            await updateDoc(rosterRef, { leaders: updatedLeaders });
+            await updateDoc(rosterRef, { leaders: arrayRemove(memberName) });
             const logDetails = `সদস্য "${memberName}" কে "${day}" এর লিডার পদ থেকে সরানো হয়েছে।`;
             await logAction(firestore, user, 'লিডার পদ বাতিল', logDetails);
             toast({ title: "সফল", description: `${memberName} কে লিডার পদ থেকে সরানো হয়েছে।` });
@@ -415,14 +351,12 @@ export default function Home() {
             toast({ title: "ত্রুটি", description: "লিডার আপডেট করা যায়নি।", variant: "destructive" });
         }
     } else {
-        // Promote to leader
         if (currentLeaders.length >= 4) {
             toast({ title: "সীমা পূর্ণ", description: `প্রতি দিনে সর্বোচ্চ ৪ জন লিডার থাকতে পারে।`, variant: "destructive" });
             return;
         }
-        const updatedLeaders = [...currentLeaders, memberName];
         try {
-            await updateDoc(rosterRef, { leaders: updatedLeaders });
+            await updateDoc(rosterRef, { leaders: arrayUnion(memberName) });
             const logDetails = `সদস্য "${memberName}" কে "${day}" এর জন্য লিডার বানানো হয়েছে।`;
             await logAction(firestore, user, 'লিডার নির্বাচন', logDetails);
             toast({ title: "সফল", description: `${memberName} কে ${day} এর লিডার বানানো হয়েছে।` });
@@ -561,7 +495,7 @@ export default function Home() {
   const assignedMembers = new Set(Object.values(dutyRoster).flatMap(day => day.members));
   const unassignedMembers = allMembers.filter(member => !assignedMembers.has(member.name));
 
-  if (authLoading || !isDataLoaded) {
+  if (authLoading || (!isDataLoaded && !isAdmin)) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
           <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
@@ -699,7 +633,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
-
-    

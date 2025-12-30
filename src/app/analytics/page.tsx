@@ -22,7 +22,6 @@ import {
 import { useFirestore, useAuth } from '@/firebase/provider';
 import { collection, onSnapshot, Timestamp, doc, getDoc } from 'firebase/firestore';
 import { clearAbsenceHistory } from '../actions';
-import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, User } from 'firebase/auth';
 
 
@@ -43,7 +42,6 @@ type AbsenceDoc = {
 export default function AnalyticsPage() {
   const firestore = useFirestore();
   const auth = useAuth();
-  const router = useRouter();
 
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -51,20 +49,20 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
+  const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
-    if (!auth) return;
+    if (!auth || !firestore) return;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        if (firestore) {
-          const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-          const adminDocSnap = await getDoc(adminDocRef);
-          setIsAdmin(adminDocSnap.exists() && adminDocSnap.data().isAdmin === true);
-        }
+        const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+        const adminDocSnap = await getDoc(adminDocRef);
+        setIsAdmin(adminDocSnap.exists());
       } else {
         setIsAdmin(false);
       }
+      setAuthLoading(false);
     });
     return () => unsubscribe();
   }, [auth, firestore]);
@@ -116,7 +114,7 @@ export default function AnalyticsPage() {
 
   const sortedMembers = Object.entries(absences).sort(([, a], [, b]) => b.length - a.length);
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 font-body">
         <Loader2 className="h-8 w-8 animate-spin text-blue-800" />
