@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History, ShieldCheck } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, where, orderBy, getDoc } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, orderBy, getDoc } from "firebase/firestore";
 import { initialFileData } from "@/lib/data";
 import html2canvas from "html2canvas";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
@@ -62,7 +62,6 @@ export default function Home() {
   
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
 
   const [allMembers, setAllMembers] = useState<Member[]>([]);
@@ -77,50 +76,29 @@ export default function Home() {
   const { toast } = useToast();
   const [isSending, startSending] = useTransition();
 
-  useEffect(() => {
-    if (!auth || !firestore) return;
-  
-    const authUnsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
-  
-      if (currentUser) {
-        // Immediately check if the user is the hardcoded super admin
-        if (currentUser.email === 'kawsirkobir@gmail.com') {
-          setIsAdmin(true);
-          setIsSuperAdmin(true);
-        } else {
-          // For all other users, check the database
-          const adminDocRef = doc(firestore, 'admins', currentUser.uid);
-          const adminUnsubscribe = onSnapshot(adminDocRef, (docSnap) => {
-            if (docSnap.exists()) {
-              const adminData = docSnap.data();
-              setIsAdmin(adminData.isAdmin === true);
-              setIsSuperAdmin(adminData.isSuperAdmin === true);
+    useEffect(() => {
+        if (!auth || !firestore) return;
+
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+            setUser(currentUser);
+            setAuthLoading(false);
+
+            if (currentUser) {
+                const adminDocRef = doc(firestore, 'admins', currentUser.uid);
+                const unsubAdmin = onSnapshot(adminDocRef, (docSnap) => {
+                    setIsAdmin(docSnap.exists());
+                }, (error) => {
+                    console.error("Error fetching admin status:", error);
+                    setIsAdmin(false);
+                });
+                return () => unsubAdmin();
             } else {
-              // Not in admins collection, so not an admin
-              setIsAdmin(false);
-              setIsSuperAdmin(false);
+                setIsAdmin(false);
             }
-          }, (error) => {
-            console.error("Error fetching admin status in real-time:", error);
-            setIsAdmin(false);
-            setIsSuperAdmin(false);
-          });
-  
-          // Return the cleanup function for the admin listener
-          return () => adminUnsubscribe();
-        }
-      } else {
-        // No user logged in
-        setIsAdmin(false);
-        setIsSuperAdmin(false);
-      }
-    });
-  
-    // Return the cleanup function for the auth state listener
-    return () => authUnsubscribe();
-  }, [auth, firestore]);
+        });
+
+        return () => unsubscribe();
+    }, [auth, firestore]);
 
   useEffect(() => {
     if (!firestore) return;
@@ -170,9 +148,7 @@ export default function Home() {
       }, (error) => {
           console.error("Error fetching logs:", error);
       });
-    }
 
-    if (isSuperAdmin) {
        const adminsCollectionRef = collection(firestore, "admins");
        unsubAdmins = onSnapshot(adminsCollectionRef, (snapshot) => {
           const adminData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data(), displayName: doc.data().name })) as AdminUser[];
@@ -189,7 +165,7 @@ export default function Home() {
       if (unsubLogs) unsubLogs();
       if (unsubAdmins) unsubAdmins();
     };
-  }, [firestore, toast, authLoading, isAdmin, isSuperAdmin, isDataLoaded]);
+  }, [firestore, toast, authLoading, isAdmin, isDataLoaded]);
   
   const initializeData = async () => {
       console.log("Initializing Firestore data...");
@@ -378,24 +354,34 @@ export default function Home() {
 
   const handleChangeDuty = async (memberName: string, oldDay: string | null, newDay: string) => {
     if (!firestore || !isAdmin) return;
+    
     const batch = writeBatch(firestore);
 
+    // Remove from the old day if it exists
     if (oldDay) {
         const oldRosterRef = doc(firestore, "roster", oldDay);
         const oldDutyDay = dutyRoster[oldDay];
-        const oldMembers = oldDutyDay.members.filter(name => name !== memberName);
-        const updatePayload: Partial<DutyDay> = { members: oldMembers };
-        if (oldDutyDay.leaders && oldDutyDay.leaders.includes(memberName)) {
-            updatePayload.leaders = oldDutyDay.leaders.filter(leader => leader !== memberName);
+        if (oldDutyDay) {
+            const oldMembers = oldDutyDay.members.filter(name => name !== memberName);
+            const updatePayload: Partial<DutyDay> = { members: oldMembers };
+            // Also remove from leaders if they were a leader
+            if (oldDutyDay.leaders?.includes(memberName)) {
+                updatePayload.leaders = oldDutyDay.leaders.filter(leader => leader !== memberName);
+            }
+            batch.update(oldRosterRef, updatePayload);
         }
-        batch.update(oldRosterRef, updatePayload);
     }
 
+    // Add to the new day if it's not "remove"
     if (newDay !== "remove") {
         const newRosterRef = doc(firestore, "roster", newDay);
         const newDutyDay = dutyRoster[newDay];
-        const newMembers = [...(newDutyDay?.members || []), memberName].sort((a, b) => a.localeCompare(b, 'bn'));
-        batch.update(newRosterRef, { members: newMembers });
+        // Ensure member is not already on the new day's roster to prevent duplicates
+        const currentMembers = newDutyDay?.members || [];
+        if (!currentMembers.includes(memberName)) {
+            const newMembers = [...currentMembers, memberName].sort((a, b) => a.localeCompare(b, 'bn'));
+            batch.update(newRosterRef, { members: newMembers });
+        }
     }
     
     try {
@@ -585,7 +571,6 @@ export default function Home() {
   }
   
   const getRoleText = () => {
-    if (isSuperAdmin) return "সুপার অ্যাডমিন";
     if (isAdmin) return "অ্যাডমিন";
     return "দর্শক";
   }
@@ -644,14 +629,14 @@ export default function Home() {
                     <UserX className="mr-2" /> ডিউটি ছাড়া সদস্য
                 </TabsTrigger>
                 {isAdmin && (
-                  <TabsTrigger value="logs" className="h-10 text-base">
-                      <History className="mr-2" /> লগ
-                  </TabsTrigger>
-                )}
-                {isSuperAdmin && (
-                  <TabsTrigger value="admin-management" className="h-10 text-base">
-                      <ShieldCheck className="mr-2" /> অ্যাডমিন ম্যানেজমেন্ট
-                  </TabsTrigger>
+                  <>
+                    <TabsTrigger value="logs" className="h-10 text-base">
+                        <History className="mr-2" /> লগ
+                    </TabsTrigger>
+                    <TabsTrigger value="admin-management" className="h-10 text-base">
+                        <ShieldCheck className="mr-2" /> অ্যাডমিন ম্যানেজমেন্ট
+                    </TabsTrigger>
+                  </>
                 )}
             </TabsList>
             <TabsContent value="roster" className="mt-6">
@@ -691,14 +676,14 @@ export default function Home() {
                 />
             </TabsContent>
             {isAdmin && (
-              <TabsContent value="logs" className="mt-6">
-                  <LogTab logs={logs} />
-              </TabsContent>
-            )}
-            {isSuperAdmin && (
-              <TabsContent value="admin-management" className="mt-6">
-                  <AdminManagementTab admins={admins} currentUser={user} />
-              </TabsContent>
+              <>
+                <TabsContent value="logs" className="mt-6">
+                    <LogTab logs={logs} />
+                </TabsContent>
+                <TabsContent value="admin-management" className="mt-6">
+                    <AdminManagementTab admins={admins} currentUser={user} />
+                </TabsContent>
+              </>
             )}
         </Tabs>
       </div>
@@ -714,5 +699,7 @@ export default function Home() {
     </main>
   );
 }
+
+    
 
     

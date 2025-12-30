@@ -6,9 +6,9 @@ import type { AdminUser } from "@/lib/types";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { createAdminUser, deleteAdminUser, logSuperAdminAction } from '@/app/actions';
+import { createAdminUser, deleteAdminUser, logAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,7 +43,7 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
     startTransition(async () => {
       const result = await createAdminUser(values);
       if (result.success) {
-        await logSuperAdminAction(currentUser?.email || null, 'নতুন অ্যাডমিন যোগ', `নতুন অ্যাডমিন "${values.name}" (${values.email}) যোগ করা হয়েছে।`);
+        await logAction(currentUser?.email || null, 'নতুন অ্যাডমিন যোগ', `নতুন অ্যাডমিন "${values.name}" (${values.email}) যোগ করা হয়েছে।`);
         toast({ title: "সফল", description: "নতুন অ্যাডমিন সফলভাবে যোগ করা হয়েছে।" });
         form.reset();
         setIsFormOpen(false);
@@ -61,7 +61,7 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
       }
       const result = await deleteAdminUser(admin.uid);
       if (result.success) {
-        await logSuperAdminAction(currentUser?.email || null, 'অ্যাডমিন মুছে ফেলা', `অ্যাডমিন "${admin.displayName || admin.email}" কে সিস্টেম থেকে মুছে ফেলা হয়েছে।`);
+        await logAction(currentUser?.email || null, 'অ্যাডমিন মুছে ফেলা', `অ্যাডমিন "${admin.displayName || admin.email}" কে সিস্টেম থেকে মুছে ফেলা হয়েছে।`);
         toast({ title: "সফল", description: `অ্যাডমিন ${admin.displayName || admin.email} কে মুছে ফেলা হয়েছে।` });
       } else {
         toast({ title: "ত্রুটি", description: result.error, variant: "destructive" });
@@ -114,7 +114,6 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
               <TableRow>
                 <TableHead>নাম</TableHead>
                 <TableHead>ইমেইল</TableHead>
-                <TableHead>রোল</TableHead>
                 <TableHead className="text-right">অ্যাকশন</TableHead>
               </TableRow>
             </TableHeader>
@@ -123,16 +122,9 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
                 <TableRow key={admin.uid}>
                   <TableCell className="font-medium">{admin.displayName || admin.name || "N/A"}</TableCell>
                   <TableCell>{admin.email}</TableCell>
-                  <TableCell>
-                    {admin.isSuperAdmin || admin.email === 'kawsirkobir@gmail.com' ? (
-                      <span className="font-bold text-green-600">সুপার অ্যাডমিন</span>
-                    ) : (
-                      <span className="text-blue-600">অ্যাডমিন</span>
-                    )}
-                  </TableCell>
                   <TableCell className="text-right">
-                    {/* A super admin cannot delete themselves or other super admins */}
-                    {!(admin.isSuperAdmin || admin.email === 'kawsirkobir@gmail.com') && currentUser?.uid !== admin.uid && (
+                    {/* An admin cannot delete themselves */}
+                    {currentUser?.uid !== admin.uid && admin.email !== 'kawsirkobir@gmail.com' && (
                        <AlertDialog>
                         <AlertDialogTrigger asChild>
                            <Button variant="destructive" size="sm" disabled={isPending}>
@@ -166,3 +158,5 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
     </Card>
   );
 }
+
+    

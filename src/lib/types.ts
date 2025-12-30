@@ -1,3 +1,4 @@
+
 import type { Timestamp } from "firebase/firestore";
 
 export type Member = {
@@ -29,6 +30,8 @@ export type AdminUser = {
     uid: string;
     email: string | null;
     displayName: string | null;
+    name?: string; // name can be part of the doc data
     isAdmin: boolean;
-    isSuperAdmin?: boolean;
 }
+
+    

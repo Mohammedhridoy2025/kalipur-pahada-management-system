@@ -7,36 +7,35 @@ service cloud.firestore {
     // Helper function to check if a user is an admin.
     // An admin document must exist with their UID.
     function isAdmin() {
-      return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // The 'members' collection can be read by anyone, but only written to by admins.
-    // This allows the public to see the member list and profile pages.
+    // Public collections can be read by anyone, but only written to by admins.
     match /members/{memberId} {
       allow read: if true;
       allow write: if isAdmin();
     }
-
-    // The 'roster' can be read by anyone, but only written to by admins.
-    // This allows the public to see the duty roster.
     match /roster/{day} {
       allow read: if true;
       allow write: if isAdmin();
     }
-    
-    // The 'absences' collection can be read by anyone, but only written to by admins.
     match /absences/{absenceId} {
-        allow read: if true;
-        allow write: if isAdmin();
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
-    // The 'admins' and 'logs' collections are sensitive and can only be accessed by other admins.
-    match /admins/{adminId} {
-      allow read, write: if isAdmin();
-    }
-
+    // Admins and Logs can be read and written by any admin.
     match /logs/{logId} {
       allow read, write: if isAdmin();
     }
+
+    match /admins/{userId} {
+      // Any admin can list and read admin documents.
+      allow read: if isAdmin();
+      // Any admin can create or delete other admins, but not themselves.
+      allow write: if isAdmin() && request.auth.uid != userId;
+    }
   }
 }
+
+    

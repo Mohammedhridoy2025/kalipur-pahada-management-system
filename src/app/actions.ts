@@ -104,7 +104,6 @@ export async function createAdminUser(userData: {name: string, email: string, pa
             name: userData.name,
             email: userData.email,
             isAdmin: true,
-            isSuperAdmin: false, // New admins are never super admins by default
         });
 
         revalidatePath('/');
@@ -137,7 +136,7 @@ export async function deleteAdminUser(uid: string) {
     }
 }
 
-export async function logSuperAdminAction(userEmail: string | null, action: string, details: string) {
+export async function logAction(userEmail: string | null, action: string, details: string) {
     const { adminDb: db } = initializeAdminSDK();
     if (!db) {
         console.error('Error logging action: Admin DB not initialized.');
@@ -154,3 +153,5 @@ export async function logSuperAdminAction(userEmail: string | null, action: stri
         console.error('Error logging action:', error);
     }
 }
+
+    
