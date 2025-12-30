@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -6,21 +7,6 @@ service cloud.firestore {
     // Helper function to check if a user is an authenticated admin.
     function isAdmin() {
       return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
-    }
-
-    // Helper function to check if the user is the hardcoded super admin by email.
-    function isSuperAdminByEmail() {
-      return request.auth != null && request.auth.token.email == 'kawsirkobir@gmail.com';
-    }
-
-    // Helper function to check if the user is a super admin by a database field.
-    function isSuperAdminByField() {
-      return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isSuperAdmin == true;
-    }
-
-    // A user is a super admin if they are one by email OR by field.
-    function isSuperAdmin() {
-      return isSuperAdminByEmail() || isSuperAdminByField();
     }
 
     // Public collections can be read by anyone, but only written to by admins.
@@ -42,22 +28,9 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // Admin collection has more granular rules.
+    // Admin collection: Any admin can read or write.
     match /admins/{userId} {
-      // Super admins can see the full list of admins.
-      allow list: if isSuperAdmin();
-      // Any admin can read a specific admin document (needed for role checks).
-      allow get: if isAdmin();
-      
-      // Only a super admin can create a new admin document.
-      allow create: if isSuperAdmin();
-
-      // Only a super admin can delete another admin. An admin cannot delete themself.
-      allow delete: if isSuperAdmin() && request.auth.uid != userId;
-
-      // An admin can update their own info (e.g., name), but cannot make themself a super admin.
-      // A super admin can update any admin, including granting/revoking super admin status.
-      allow update: if (request.auth.uid == userId && !("isSuperAdmin" in request.resource.data)) || isSuperAdmin();
+      allow read, write: if isAdmin();
     }
   }
 }

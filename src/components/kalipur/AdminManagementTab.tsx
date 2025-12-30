@@ -123,8 +123,7 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
                   <TableCell className="font-medium">{admin.displayName || admin.name || "N/A"}</TableCell>
                   <TableCell>{admin.email}</TableCell>
                   <TableCell className="text-right">
-                    {/* An admin cannot delete themselves */}
-                    {currentUser?.uid !== admin.uid && admin.email !== 'kawsirkobir@gmail.com' && (
+                    {currentUser?.uid !== admin.uid && (
                        <AlertDialog>
                         <AlertDialogTrigger asChild>
                            <Button variant="destructive" size="sm" disabled={isPending}>
@@ -158,5 +157,4 @@ export function AdminManagementTab({ admins, currentUser }: AdminManagementTabPr
     </Card>
   );
 }
-
     

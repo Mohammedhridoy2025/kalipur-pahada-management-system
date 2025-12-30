@@ -33,5 +33,4 @@ export type AdminUser = {
     name?: string; // name can be part of the doc data
     isAdmin: boolean;
 }
-
     

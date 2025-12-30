@@ -31,14 +31,12 @@ function initializeAdminSDK() {
   try {
     const serviceAccount = JSON.parse(serviceAccountString);
 
-    // Use getApps() to check if the app is already initialized
     if (getApps().length === 0) {
       adminApp = initializeApp({
         credential: cert(serviceAccount),
-      }, 'admin-app'); // Use a unique name for the admin app
+      });
     } else {
-      // If apps are already present, get the default app or the named admin app
-      adminApp = getApps().find(app => app.name === 'admin-app') || getApps()[0];
+      adminApp = getApps()[0];
     }
 
     adminAuth = getAuth(adminApp);
@@ -47,7 +45,6 @@ function initializeAdminSDK() {
     return { adminAuth, adminDb };
   } catch (error: any) {
     console.error("Failed to initialize Firebase Admin SDK:", error.message);
-    // It's crucial to check if it's a parsing error.
     if (error.message.includes('Unexpected token')) {
          console.error("FIREBASE_SERVICE_ACCOUNT_KEY পার্স করতে ব্যর্থ। এটি একটি সঠিক JSON স্ট্রিং কিনা তা নিশ্চিত করুন।");
     }
@@ -153,5 +150,4 @@ export async function logAction(userEmail: string | null, action: string, detail
         console.error('Error logging action:', error);
     }
 }
-
     
