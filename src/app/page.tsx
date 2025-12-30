@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History, ShieldCheck } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, orderBy, getDoc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, orderBy, getDoc, arrayUnion, arrayRemove, where } from "firebase/firestore";
 import html2canvas from "html2canvas";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 
@@ -289,7 +289,7 @@ export default function Home() {
     
     const batch = writeBatch(firestore);
 
-    if (oldDay) {
+    if (oldDay && oldDay !== newDay) {
         const oldRosterRef = doc(firestore, "roster", oldDay);
         batch.update(oldRosterRef, { 
             members: arrayRemove(memberName),
@@ -532,7 +532,7 @@ export default function Home() {
         </header>
 
         <Tabs defaultValue="roster" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 max-w-5xl mx-auto h-auto">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 max-w-4xl mx-auto h-auto">
                 <TabsTrigger value="roster" className="h-10 text-base">
                     <CalendarCheck className="mr-2" /> ডিউটি রোস্টার
                 </TabsTrigger>
@@ -613,3 +613,5 @@ export default function Home() {
     </main>
   );
 }
+
+    

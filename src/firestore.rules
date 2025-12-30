@@ -8,7 +8,7 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
-
+    
     // Public collections can be read by anyone, but only written to by admins.
     match /members/{memberId} {
       allow read: if true;
@@ -34,3 +34,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

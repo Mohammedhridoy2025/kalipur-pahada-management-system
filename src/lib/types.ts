@@ -30,7 +30,9 @@ export type AdminUser = {
     uid: string;
     email: string | null;
     displayName: string | null;
-    name?: string; // name can be part of the doc data
+    name?: string;
     isAdmin: boolean;
 }
+    
+
     
