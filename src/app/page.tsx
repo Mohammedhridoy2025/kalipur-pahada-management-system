@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, Moon, AreaChart, Loader2, CalendarCheck, Users, Send, UserX, LogIn, LogOut, History, ShieldCheck } from "lucide-react";
 import { useFirestore, useAuth } from "@/firebase/provider";
-import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, orderBy, getDoc, arrayUnion, arrayRemove, where } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, onSnapshot, updateDoc, addDoc, serverTimestamp, query, orderBy, getDoc, arrayUnion, arrayRemove, where, collectionGroup } from "firebase/firestore";
 import html2canvas from "html2canvas";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 
@@ -284,19 +284,21 @@ export default function Home() {
     }
   };
 
-  const handleChangeDuty = async (memberName: string, oldDay: string | null, newDay: string) => {
+ const handleChangeDuty = async (memberName: string, oldDay: string | null, newDay: string) => {
     if (!firestore || !isAdmin) return;
-    
+
     const batch = writeBatch(firestore);
 
-    if (oldDay && oldDay !== newDay) {
+    // Remove from the old day's roster if it exists
+    if (oldDay) {
         const oldRosterRef = doc(firestore, "roster", oldDay);
         batch.update(oldRosterRef, { 
             members: arrayRemove(memberName),
-            leaders: arrayRemove(memberName)
+            leaders: arrayRemove(memberName) // Also remove as a leader if they were one
         });
     }
 
+    // Add to the new day's roster if not being removed
     if (newDay !== "remove") {
         const newRosterRef = doc(firestore, "roster", newDay);
         batch.update(newRosterRef, { members: arrayUnion(memberName) });
@@ -310,10 +312,10 @@ export default function Home() {
         await logAction(firestore, user, 'ডিউটি পরিবর্তন', logDetails);
         toast({ title: "সফল", description: `ডিউটি পরিবর্তন করা হয়েছে।` });
     } catch(e) {
-        console.error(e);
+        console.error("Error changing duty: ", e);
         toast({ title: "ত্রুটি", description: "ডিউটি পরিবর্তন করা যায়নি।", variant: "destructive" });
     }
-  };
+};
 
   const handleSetLeader = async (day: string, memberName: string) => {
     if (!firestore || !isAdmin) return;
@@ -350,20 +352,20 @@ export default function Home() {
     const handleMarkAbsent = async (memberName: string, day: string) => {
         if (!firestore || !isAdmin) return;
         try {
-            const today = new Date();
-            const todayStart = new Date(today.setHours(0, 0, 0, 0));
-            const todayEnd = new Date(today.setHours(23, 59, 59, 999));
-
             const absencesRef = collection(firestore, "absences");
-            const q = query(absencesRef, 
-                where("memberName", "==", memberName),
-                where("date", ">=", todayStart),
-                where("date", "<=", todayEnd)
-            );
-
+            const q = query(absencesRef, where("memberName", "==", memberName));
             const querySnapshot = await getDocs(q);
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
 
-            if (!querySnapshot.empty) {
+            const hasBeenMarkedAbsentToday = querySnapshot.docs.some(doc => {
+                const absenceDate = doc.data().date.toDate();
+                absenceDate.setHours(0,0,0,0);
+                return absenceDate.getTime() === today.getTime();
+            });
+
+            if (hasBeenMarkedAbsentToday) {
                 toast({
                     title: "ইতিমধ্যে চিহ্নিত",
                     description: `${memberName} কে আজকের জন্য ইতিমধ্যে অনুপস্থিত হিসেবে চিহ্নিত করা হয়েছে।`,
@@ -613,5 +615,7 @@ export default function Home() {
     </main>
   );
 }
+
+    
 
     
